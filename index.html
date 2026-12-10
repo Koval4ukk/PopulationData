@@ -133,7 +133,7 @@
   <div class="modal-box">
     <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Підключення публічного ключа Mapbox</div>
     <div style="font-size:12.5px;color:#cbd5e1;line-height:1.45;">
-      Вставте ваш <b>Default public token</b> (починається на <code>pk.eyJ...</code>) з кабінету Mapbox, або додайте його в GitHub Secrets як <code>MAPBOX_PUBLIC_TOKEN</code>.
+      Вставте ваш <b>Default public token</b> (починається на <code>pk.eyJ...</code>) з кабінету Mapbox, або увімкніть у <code>Settings → Pages</code> джерело <code>GitHub Actions</code>.
     </div>
     <input id="pk-input" type="text" placeholder="pk.eyJ1IjoiZGlneWRlcCIsImEiOi...">
     <div id="style-input-wrap" style="display:none;">
@@ -302,6 +302,7 @@
         }
       }
 
+      apply3DMetric();
       slider.addEventListener("input", apply3DMetric);
       metricSelect.addEventListener("change", apply3DMetric);
 
