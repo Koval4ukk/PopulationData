@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>Населення Закарпатської області — 3D Моніторинг (2022–2026)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet">
+  <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #070d12; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    /* Панель керування історією та OSINT-аналітикою */
+    #control-panel {
+      position: absolute; bottom: 24px; left: 20px; z-index: 10;
+      width: 345px; max-width: calc(100vw - 40px);
+      padding: 15px 17px; border-radius: 14px;
+      background: rgba(11, 19, 26, 0.88); backdrop-filter: blur(10px);
+      border: 1px solid rgba(138, 212, 228, 0.25); color: #e2f1f5;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .panel-title { font-size: 14px; font-weight: 700; color: #9be2f2; letter-spacing: 0.2px; }
+    .sync-tag { font-size: 10.5px; color: #94a3b8; }
+
+    /* Зведені індикатори по області */
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .kpi-box { background: rgba(30, 41, 59, 0.65); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 8px; padding: 7px 10px; }
+    .kpi-label { font-size: 10.5px; color: #94a3b8; }
+    .kpi-val { font-size: 15px; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+    .kpi-val.delta-pos { color: #4ade80; }
+
+    /* Повзунок років + кнопка анімації */
+    .slider-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-size: 12.5px; }
+    #play-btn {
+      background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 6px; padding: 3px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    #play-btn:hover { background: rgba(245, 158, 11, 0.28); }
+    #year-slider { width: 100%; accent-color: #f59e0b; cursor: pointer; margin: 4px 0; }
+    .year-ticks { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; margin-bottom: 11px; }
+
+    .select-label { display: block; font-size: 11.5px; color: #cbd5e1; margin-bottom: 5px; }
+    #metric-select {
+      width: 100%; padding: 7px 9px; border-radius: 8px;
+      background: #16222f; color: #f1f5f9; border: 1px solid #334155; font-size: 12.5px; outline: none;
+    }
+
+    /* Підпис розробника у правому нижньому куті */
+    .ova-credit {
+      position: absolute; bottom: 4px; right: 10px; z-index: 5;
+      font-size: 11px; color: rgba(226, 232, 240, 0.72); pointer-events: none;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    }
+
+    /* Спливаюча демографічна картка гексагона */
+    .mapboxgl-popup-content { padding: 13px 15px !important; border-radius: 11px !important; box-shadow: 0 10px 25px rgba(0,0,0,0.35) !important; }
+    .pop-card { font-family: system-ui, sans-serif; min-width: 245px; color: #0f172a; }
+    .pop-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 7px; }
+    .pop-main-num { font-size: 18px; font-weight: 800; color: #0f172a; }
+    .pop-badge { padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 700; }
+    .pop-badge.pos { background: #dcfce7; color: #166534; }
+    .pop-badge.zero { background: #f1f5f9; color: #475569; }
+    .pop-badge.neg { background: #fee2e2; color: #991b1b; }
+    .pop-loc { font-size: 11.5px; color: #475569; margin-bottom: 8px; line-height: 1.35; }
+    .sex-header { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; }
+    .sex-bar { display: flex; height: 7px; border-radius: 4px; overflow: hidden; margin: 4px 0 9px; background: #e2e8f0; }
+    .age-table { border-top: 1px solid #f1f5f9; padding-top: 6px; }
+    .age-row { display: grid; grid-template-columns: 118px 1fr 34px; align-items: center; gap: 6px; font-size: 11.5px; margin-bottom: 4px; }
+    .age-track { height: 5px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+    .age-fill { height: 100%; background: #0ea5e9; border-radius: 3px; }
+    .yr-strip { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 6px; border-top: 1px dashed #cbd5e1; font-size: 10.5px; color: #64748b; }
+
+    /* Модальне вікно для першого введення публічного токена pk.*, якщо не заданий у Secrets */
+    #token-modal {
+      display: none; position: fixed; inset: 0; z-index: 100;
+      background: rgba(7, 13, 18, 0.86); align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-box {
+      background: #111c26; border: 1px solid #2dd4bf; border-radius: 12px;
+      max-width: 440px; width: 100%; padding: 20px; color: #f1f5f9;
+    }
+    .modal-box input {
+      width: 100%; padding: 9px 10px; margin: 10px 0; border-radius: 7px;
+      border: 1px solid #475569; background: #0b131a; color: #fff; font-size: 13px;
+    }
+    .modal-box button {
+      background: #14b8a6; color: #042f2e; border: none; padding: 9px 16px;
+      border-radius: 7px; font-weight: 700; cursor: pointer; width: 100%;
+    }
+  </style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<div id="control-panel">
+  <div class="panel-header">
+    <span class="panel-title">Моніторинг населення Закарпаття</span>
+    <span class="sync-tag" id="sync-date">HDX HAPI • OSINT</span>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-box">
+      <div class="kpi-label" id="kpi-year-title">Населення області (2026)</div>
+      <div class="kpi-val" id="kpi-total-val">—</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-label">Зміна до поч. 2022 р.</div>
+      <div class="kpi-val delta-pos" id="kpi-delta-val">—</div>
+    </div>
+  </div>
+
+  <div class="slider-top">
+    <span>Рік зрізу: <b id="year-display" style="color:#fbbf24;">2026 (Актуальний)</b></span>
+    <button id="play-btn" type="button">▶ Динаміка</button>
+  </div>
+  <input id="year-slider" type="range" min="2022" max="2026" step="1" value="2026">
+  <div class="year-ticks">
+    <span>2022</span><span>2023</span><span>2024</span><span>2025</span><span>2026</span>
+  </div>
+
+  <label class="select-label" for="metric-select">Висота 3D-стовпчиків (аналітичний зріз):</label>
+  <select id="metric-select">
+    <option value="year">Усе наявне населення (за обраним роком)</option>
+    <option value="idp_est">Приріст населення / оцінка ВПО (Δ до 2022)</option>
+    <option value="age_0_5">Діти 0–5 років (дошкільна мережа)</option>
+    <option value="age_6_17">Діти 6–17 років (школи та укриття)</option>
+    <option value="age_18_39">Молодь 18–39 років</option>
+    <option value="age_40_64">Працездатна група 40–64 роки</option>
+    <option value="age_65_plus">Старша вікова група 65+ років</option>
+  </select>
+</div>
+
+<div class="ova-credit">Розробка Закарпатської ОВА (С)</div>
+
+<div id="token-modal">
+  <div class="modal-box">
+    <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Підключення публічного ключа Mapbox</div>
+    <div style="font-size:12.5px;color:#cbd5e1;line-height:1.45;">
+      Вставте ваш <b>Default public token</b> (починається на <code>pk.eyJ...</code>) з кабінету Mapbox, або додайте його в GitHub Secrets як <code>MAPBOX_PUBLIC_TOKEN</code>.
+    </div>
+    <input id="pk-input" type="text" placeholder="pk.eyJ1IjoiZGlneWRlcCIsImEiOi...">
+    <div id="style-input-wrap" style="display:none;">
+      <div style="font-size:12px;color:#cbd5e1;">Style URL (mapbox://styles/digydep/...):</div>
+      <input id="style-input" type="text" placeholder="mapbox://styles/digydep/...">
+    </div>
+    <button id="save-pk-btn" type="button">Відкрити 3D-мапу</button>
+  </div>
+</div>
+
+<script>
+  // За бажанням можна вписати публічний ключ pk.eyJ... прямо сюди при перенесенні на сервер ОВА:
+  const FALLBACK_PUBLIC_TOKEN = "";
+  const FALLBACK_STYLE_URL = "";
+  const RAW_GITHUB_CONFIG = "https://raw.githubusercontent.com/Koval4ukk/PopulationData/main/web_config.json";
+
+  const METRIC_MULTIPLIERS = {
+    year: 1.0,
+    idp_est: 3.5,
+    age_0_5: 6.0,
+    age_6_17: 3.2,
+    age_18_39: 2.2,
+    age_40_64: 2.0,
+    age_65_plus: 3.2
+  };
+
+  async function loadWebConfig() {
+    for (const url of [`./web_config.json?t=${Date.now()}`, `${RAW_GITHUB_CONFIG}?t=${Date.now()}`]) {
+      try {
+        const res = await fetch(url);
+        if (res.ok) return await res.json();
+      } catch (_) {}
+    }
+    return {};
+  }
+
+  function rewriteHeightExpression(origExpr, origProp, targetProp, mult) {
+    const valExpr = ["*", ["coalesce", ["get", targetProp], ["get", origProp], 0], mult];
+
+    if (Array.isArray(origExpr)) {
+      const walk = (node) => {
+        if (Array.isArray(node)) {
+          if (node.length === 2 && node[0] === "get" && node[1] === origProp) return valExpr;
+          return node.map(walk);
+        }
+        return node;
+      };
+      return walk(origExpr);
+    }
+
+    if (origExpr && typeof origExpr === "object" && Array.isArray(origExpr.stops)) {
+      const base = origExpr.base || 1;
+      const flatStops = [];
+      for (const [k, v] of origExpr.stops) flatStops.push(k, v);
+      return ["interpolate", ["exponential", base], valExpr, ...flatStops];
+    }
+
+    return ["*", valExpr, 3.0];
+  }
+
+  function startMap(token, styleUrl, cfg) {
+    mapboxgl.accessToken = token;
+
+    const map = new mapboxgl.Map({
+      container: "map",
+      style: styleUrl,
+      center: [22.92, 48.38],
+      zoom: 9.7,
+      pitch: 56,
+      bearing: -12,
+      antialias: true
+    });
+
+    map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), "top-right");
+
+    const slider = document.getElementById("year-slider");
+    const yearDisplay = document.getElementById("year-display");
+    const metricSelect = document.getElementById("metric-select");
+    const playBtn = document.getElementById("play-btn");
+    const kpiYearTitle = document.getElementById("kpi-year-title");
+    const kpiTotalVal = document.getElementById("kpi-total-val");
+    const kpiDeltaVal = document.getElementById("kpi-delta-val");
+
+    if (cfg.updated_at) {
+      document.getElementById("sync-date").textContent = `Оновлено: ${cfg.updated_at.slice(0, 10)}`;
+    }
+
+    function updateHeaderKPIs(yr) {
+      if (!cfg.totals) return;
+      const cur = cfg.totals[`pop_${yr}`] || cfg.totals.population;
+      const base22 = cfg.totals.pop_2022 || cur;
+      const diff = cur - base22;
+      kpiYearTitle.textContent = `Населення області (${yr})`;
+      kpiTotalVal.textContent = `${cur.toLocaleString("uk-UA")} чол.`;
+      kpiDeltaVal.textContent = `${diff >= 0 ? "+" : ""}${diff.toLocaleString("uk-UA")} чол.`;
+    }
+    updateHeaderKPIs(slider.value);
+
+    map.on("load", () => {
+      const styleLayers = map.getStyle().layers || [];
+      const extrusionLayers = (cfg.extrusion_layers && cfg.extrusion_layers.length)
+        ? cfg.extrusion_layers.filter((id) => map.getLayer(id))
+        : styleLayers.filter((l) => l.type === "fill-extrusion" && l["source-layer"] !== "building").map((l) => l.id);
+
+      const interactiveLayers = (cfg.interactive_layers && cfg.interactive_layers.length)
+        ? cfg.interactive_layers.filter((id) => map.getLayer(id))
+        : extrusionLayers;
+
+      const baseProp = cfg.base_height_property || "population";
+      const origExpressions = {};
+      for (const lid of extrusionLayers) {
+        origExpressions[lid] = map.getPaintProperty(lid, "fill-extrusion-height");
+      }
+
+      function apply3DMetric() {
+        const yr = slider.value;
+        const mode = metricSelect.value;
+        yearDisplay.textContent = yr === "2022" ? "2022 (Довоєнний)" : (yr === "2026" ? "2026 (Актуальний)" : yr);
+        updateHeaderKPIs(yr);
+
+        const activeProp = mode === "year" ? `pop_${yr}` : mode;
+        const mult = METRIC_MULTIPLIERS[mode] || 1.0;
+
+        for (const lid of extrusionLayers) {
+          const nextExpr = rewriteHeightExpression(origExpressions[lid], baseProp, activeProp, mult);
+          map.setPaintProperty(lid, "fill-extrusion-height", nextExpr);
+        }
+      }
+
+      slider.addEventListener("input", apply3DMetric);
+      metricSelect.addEventListener("change", apply3DMetric);
+
+      let timer = null;
+      playBtn.addEventListener("click", () => {
+        if (timer) {
+          clearInterval(timer);
+          timer = null;
+          playBtn.textContent = "▶ Динаміка";
+          return;
+        }
+        metricSelect.value = "year";
+        if (Number(slider.value) >= 2026) slider.value = "2022";
+        apply3DMetric();
+        playBtn.textContent = "⏸ Пауза";
+        timer = setInterval(() => {
+          const nextYr = Number(slider.value) + 1;
+          if (nextYr > 2026) {
+            clearInterval(timer);
+            timer = null;
+            playBtn.textContent = "▶ Динаміка";
+            return;
+          }
+          slider.value = String(nextYr);
+          apply3DMetric();
+        }, 1200);
+      });
+
+      for (const lid of interactiveLayers) {
+        map.on("mouseenter", lid, () => { map.getCanvas().style.cursor = "pointer"; });
+        map.on("mouseleave", lid, () => { map.getCanvas().style.cursor = ""; });
+      }
+
+      map.on("click", (e) => {
+        const feats = map.queryRenderedFeatures(e.point, { layers: interactiveLayers });
+        if (!feats.length) return;
+        const p = feats[0].properties || {};
+
+        const yr = slider.value;
+        const curPop = Number(p[`pop_${yr}`] ?? p.population ?? 0);
+        const pop26 = Number(p.pop_2026 ?? p.population ?? curPop);
+        const pop22 = Number(p.pop_2022 ?? curPop);
+        const diff = curPop - pop22;
+        const badgeCls = diff > 0 ? "pos" : (diff < 0 ? "neg" : "zero");
+        const diffTxt = `${diff > 0 ? "+" : ""}${diff} до 2022`;
+
+        const fem = Number(p.female ?? Math.round(pop26 * 0.534));
+        const mal = Number(p.male ?? Math.max(0, pop26 - fem));
+        const sexTot = (fem + mal) || 1;
+        const femPct = Math.round((fem / sexTot) * 100);
+
+        const cohorts = [
+          ["0–5 р. (дошкільнята)", Number(p.age_0_5 ?? Math.round(pop26 * 0.064))],
+          ["6–17 р. (школярі)", Number(p.age_6_17 ?? Math.round(pop26 * 0.154))],
+          ["18–39 р. (молодь)", Number(p.age_18_39 ?? Math.round(pop26 * 0.298))],
+          ["40–64 р. (працездатні)", Number(p.age_40_64 ?? Math.round(pop26 * 0.326))],
+          ["65+ р. (пенсійний вік)", Number(p.age_65_plus ?? Math.round(pop26 * 0.158))]
+        ];
+        const maxCohort = Math.max(...cohorts.map((c) => c[1]), 1);
+
+        const locParts = [];
+        if (p.ADM3_UA) locParts.push(`Громада: <b>${p.ADM3_UA}</b>`);
+        if (p.ADM2_UA) locParts.push(`Район: <b>${p.ADM2_UA}</b>`);
+
+        const ageRowsHtml = cohorts.map(([label, val]) => `
+          <div class="age-row">
+            <span>${label}</span>
+            <div class="age-track"><div class="age-fill" style="width:${Math.round((val / maxCohort) * 100)}%"></div></div>
+            <b style="text-align:right">${val}</b>
+          </div>
+        `).join("");
+
+        const html = `
+          <div class="pop-card">
+            <div class="pop-head">
+              <span class="pop-main-num">${curPop.toLocaleString("uk-UA")} чол.</span>
+              <span class="pop-badge ${badgeCls}">${diffTxt}</span>
+            </div>
+            ${locParts.length ? `<div class="pop-loc">${locParts.join(" • ")}</div>` : ""}
+            <div class="sex-header">
+              <span style="color:#db2777;">Жінки: ${fem} (${femPct}%)</span>
+              <span style="color:#2563eb;">Чоловіки: ${mal} (${100 - femPct}%)</span>
+            </div>
+            <div class="sex-bar">
+              <div style="width:${femPct}%;background:#ec4899;"></div>
+              <div style="width:${100 - femPct}%;background:#3b82f6;"></div>
+            </div>
+            <div class="age-table">${ageRowsHtml}</div>
+            <div class="yr-strip">
+              <span>2022: <b>${pop22}</b></span>
+              <span>2024: <b>${p.pop_2024 ?? "—"}</b></span>
+              <span>2026: <b>${pop26}</b></span>
+              ${p.idp_est !== undefined ? `<span>ВПО: ~<b>${p.idp_est}</b></span>` : ""}
+            </div>
+          </div>
+        `;
+
+        new mapboxgl.Popup({ closeButton: true, maxWidth: "300px" })
+          .setLngLat(e.lngLat)
+          .setHTML(html)
+          .addTo(map);
+      });
+    });
+  }
+
+  (async function init() {
+    const cfg = await loadWebConfig();
+    const token = cfg.public_token || FALLBACK_PUBLIC_TOKEN || localStorage.getItem("zk_mapbox_pk") || "";
+    const styleUrl = cfg.style_url || FALLBACK_STYLE_URL || localStorage.getItem("zk_mapbox_style") || "";
+
+    if (token.startsWith("pk.") && styleUrl.startsWith("mapbox://styles/")) {
+      startMap(token, styleUrl, cfg);
+      return;
+    }
+
+    const modal = document.getElementById("token-modal");
+    const styleWrap = document.getElementById("style-input-wrap");
+    if (!styleUrl) styleWrap.style.display = "block";
+    modal.style.display = "flex";
+
+    document.getElementById("save-pk-btn").addEventListener("click", () => {
+      const pk = document.getElementById("pk-input").value.trim();
+      const st = styleUrl || document.getElementById("style-input").value.trim();
+      if (!pk.startsWith("pk.")) {
+        alert("Публічний токен має починатися на pk.eyJ...");
+        return;
+      }
+      if (!st.startsWith("mapbox://styles/")) {
+        alert("Запустіть спочатку Run workflow у GitHub Actions або вкажіть Style URL (mapbox://styles/digydep/...).");
+        return;
+      }
+      localStorage.setItem("zk_mapbox_pk", pk);
+      localStorage.setItem("zk_mapbox_style", st);
+      modal.style.display = "none";
+      startMap(pk, st, cfg);
+    });
+  })();
+</script>
+</body>
+</html>
