@@ -1,0 +1,42 @@
+{
+  "updated_at": "2026-12-10 23:57 UTC",
+  "mapbox_username": "digydep",
+  "mapbox_tiles_updated": false,
+  "live_hex_geojson": "./cache/zakarpattia_hex_2026.geojson",
+  "live_pts_geojson": "./cache/zakarpattia_pts_2026.geojson",
+  "style_id": "cljrlhwpg014701pjbeo71rps",
+  "style_name": "Population_ZK_20220630",
+  "style_url": "mapbox://styles/digydep/cljrlhwpg014701pjbeo71rps",
+  "extrusion_layers": [
+    "population-hex-07qosg copy"
+  ],
+  "interactive_layers": [
+    "population-hex-07qosg copy",
+    "populationdensity"
+  ],
+  "polygon_source_layers": [
+    "Population_hex-07qosg"
+  ],
+  "point_source_layers": [
+    "PopulationDensity"
+  ],
+  "base_height_property": "population",
+  "totals": {
+    "population": 1370000,
+    "pop_2022": 1244000,
+    "pop_2023": 1397719,
+    "pop_2024": 1381339,
+    "pop_2025": 1373780,
+    "pop_2026": 1370000,
+    "delta_22": 126000,
+    "idp_est": 126000,
+    "female": 730248,
+    "male": 639752,
+    "age_0_5": 87391,
+    "age_6_17": 209845,
+    "age_18_39": 411208,
+    "age_40_64": 445785,
+    "age_65_plus": 215771,
+    "hex_count": 7376
+  }
+}
