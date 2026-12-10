@@ -29,6 +29,8 @@ HAPI_BASE = "https://hapi.humdata.org/api/v2"
 HDX_CKAN_API = "https://data.humdata.org/api/3/action/package_show"
 
 CACHED_BASE_GPKG = Path("cache/zakarpattia_base_h3_v3.gpkg")
+LIVE_HEX_GEOJSON = Path("cache/zakarpattia_hex_2026.geojson")
+LIVE_PTS_GEOJSON = Path("cache/zakarpattia_pts_2026.geojson")
 SNAPSHOT_LOG_CSV = Path("history/snapshots_summary.csv")
 WEB_CONFIG_JSON = Path("web_config.json")
 RAW_DIR = Path("raw_data")
@@ -56,7 +58,6 @@ RAION_CENTERS = {
     "UA2112": (23.299, 48.181),
 }
 
-# Довоєнне постійне населення 6 районів Закарпаття (станом на 01.2022 ~ 1,244 тис. осіб)
 BASELINE_LOCAL_2022 = {
     "UA2102": 206_500.0,
     "UA2104": 251_200.0,
@@ -78,7 +79,7 @@ EXPORT_NUM_COLS = [
 
 
 def norm_code(val) -> str:
-    return re.sub(r"[\s\-_]", "", str(val or "")).translate(HOMOGLYPHS).upper()
+    return re.sub(r"[\s\-_.]", "", str(val or "")).translate(HOMOGLYPHS).upper()
 
 
 def canonical_raion(code, name, lon: float | None = None, lat: float | None = None) -> str:
@@ -105,6 +106,21 @@ def canonical_raion(code, name, lon: float | None = None, lat: float | None = No
 
 def is_zakarpattia_text(series: pd.Series) -> pd.Series:
     return series.astype(str).str.lower().str.contains("zakarp|transcarp|закарпат", regex=True, na=False)
+
+
+def inspect_mapbox_secret_token() -> list[str]:
+    """Перевіряє тип і список дозволів (scopes) токена Mapbox без виводу самого секрету."""
+    try:
+        r = requests.get(f"https://api.mapbox.com/tokens/v2?access_token={MAPBOX_SECRET_TOKEN}", timeout=20)
+        data = r.json()
+        tok_info = data.get("token", {})
+        usage = tok_info.get("usage", "unknown")
+        scopes = tok_info.get("scopes", [])
+        print(f"[Mapbox Token] Код перевірки: {data.get('code')} | Тип: {usage} | Права (scopes): {scopes}")
+        return scopes
+    except Exception as exc:
+        print(f"[Mapbox Token] Не вдалося перевірити scopes через /tokens/v2: {exc}")
+        return []
 
 
 def download_file(url: str, dest: Path):
@@ -155,11 +171,19 @@ def pick_name_col(columns: list[str], level_tag: str) -> str | None:
     return None
 
 
+def write_clean_geojson(gdf: gpd.GeoDataFrame, path: Path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        gdf.to_file(path, driver="GeoJSON", COORDINATE_PRECISION=5, RFC7946="YES")
+    except Exception:
+        gdf.to_file(path, driver="GeoJSON")
+
+
 def ensure_base_grid() -> gpd.GeoDataFrame:
     if CACHED_BASE_GPKG.exists():
         cached = gpd.read_file(CACHED_BASE_GPKG)
         if len(cached) > 0:
-            print(f"[Cache] Завантажено сітку Закарпаття: {len(cached):,} гексагонів.")
+            print(f"[Cache] Завантажено збережену сітку Закарпаття: {len(cached):,} гексагонів.")
             return cached
 
     print("[HDX] Первинна підготовка сітки H3 Закарпаття (Kontur + COD-AB)...")
@@ -265,33 +289,57 @@ def ensure_base_grid() -> gpd.GeoDataFrame:
 def fetch_hapi_zk(theme_path: str, known_adm1: set[str]) -> pd.DataFrame:
     app_id = base64.b64encode(f"{APP_NAME}:{APP_EMAIL}".encode("utf-8")).decode("utf-8")
     headers = {"X-HDX-HAPI-APP-IDENTIFIER": app_id, "Accept": "application/json"}
-    for extra in ({"admin1_code": "UA21"}, {"admin1_name": "Zakarpatska"}, {}):
-        rows, offset, limit = [], 0, 1000
-        try:
-            while offset < 15000:
-                params = {"location_code": "UKR", **extra, "app_identifier": app_id, "output_format": "json", "limit": limit, "offset": offset}
-                r = requests.get(f"{HAPI_BASE}/{theme_path}", headers=headers, params=params, timeout=40)
-                if not r.ok:
-                    break
-                batch = r.json().get("data", [])
-                rows.extend(batch)
-                if len(batch) < limit:
-                    break
-                offset += limit
-        except Exception:
-            continue
-        df = pd.DataFrame(rows)
-        if df.empty:
-            continue
-        m = pd.Series(False, index=df.index)
-        if "admin1_code" in df.columns:
-            nc = df["admin1_code"].map(norm_code)
-            m = m | nc.str.startswith("UA21") | nc.isin({norm_code(x) for x in known_adm1})
-        if "admin1_name" in df.columns:
-            m = m | is_zakarpattia_text(df["admin1_name"])
-        sub = df[m].copy()
-        if not sub.empty:
-            return sub
+    adm1_candidates = list(dict.fromkeys([*sorted(known_adm1), "UKR.007", "UA21"]))
+
+    query_plans = [
+        *[{"admin1_code": c} for c in adm1_candidates],
+        {"admin_level": 2},
+        {"admin_level": 1},
+    ]
+
+    known_norm = {norm_code(x) for x in adm1_candidates}
+    for extra in query_plans:
+        for pass_in_query in (False, True):
+            rows, offset, limit = [], 0, 1000
+            bad_schema = False
+            try:
+                while offset < 30000:
+                    params = {"location_code": "UKR", **extra, "limit": limit, "offset": offset}
+                    if pass_in_query:
+                        params["app_identifier"] = app_id
+                    r = requests.get(f"{HAPI_BASE}/{theme_path}", headers=headers, params=params, timeout=40)
+                    if r.status_code in (401, 422):
+                        bad_schema = True
+                        break
+                    if not r.ok:
+                        break
+                    batch = r.json().get("data", [])
+                    rows.extend(batch)
+                    if len(batch) < limit:
+                        break
+                    offset += limit
+            except Exception:
+                break
+
+            if bad_schema:
+                continue
+            if not rows:
+                break
+
+            df = pd.DataFrame(rows)
+            m = pd.Series(False, index=df.index)
+            if "admin1_code" in df.columns:
+                nc = df["admin1_code"].map(norm_code)
+                m = m | nc.str.startswith("UA21") | nc.isin(known_norm)
+            if "admin1_name" in df.columns:
+                m = m | is_zakarpattia_text(df["admin1_name"])
+            sub = df[m].copy()
+            if not sub.empty:
+                print(f"[HAPI] {theme_path} ({extra}): отримано {len(sub)} записів по Закарпаттю.")
+                return sub
+            break
+
+    print(f"[HAPI] {theme_path}: прямих записів UA21/UKR.007 не повернуто, застосовуємо калібрований профіль ОВА.")
     return pd.DataFrame()
 
 
@@ -342,7 +390,7 @@ def extract_age_shares_from_hapi(bp_df: pd.DataFrame) -> dict[str, float] | None
 
 def enrich_hexagons(base_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     gdf = base_gdf.reset_index(drop=True).copy()
-    known_adm1 = set(gdf["ADM1_RAW"].astype(str).unique()) if "ADM1_RAW" in gdf.columns else {"UA21"}
+    known_adm1 = set(gdf["ADM1_RAW"].astype(str).unique()) if "ADM1_RAW" in gdf.columns else {"UA21", "UKR.007"}
 
     bp_df = fetch_hapi_zk("geography-infrastructure/baseline-population", known_adm1)
     idp_df = fetch_hapi_zk("affected-people/idps", known_adm1)
@@ -351,7 +399,6 @@ def enrich_hexagons(base_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     tot_w = sum(raion_w.values()) or 1.0
     raion_sh = {k: v / tot_w for k, v in raion_w.items()}
 
-    # 1. Хвилі ВПО за 2022–2026 рр. з IOM DTM (HAPI affected-people/idps)
     yearly_idp: dict[int, dict[str, float]] = {}
     if not idp_df.empty and "reference_period_end" in idp_df.columns:
         if "assessment_type" in idp_df.columns and (idp_df["assessment_type"].astype(str).str.upper() == "BA").any():
@@ -371,7 +418,6 @@ def enrich_hexagons(base_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     default_idp_2026 = {k: 126_000.0 * raion_sh.get(k, 1 / 6) for k in BASELINE_LOCAL_2022}
     latest_idp = yearly_idp.get(max(yearly_idp), default_idp_2026) if yearly_idp else default_idp_2026
 
-    # 2. Базове населення та реальна демографія (стать і вік) з UNFPA Baseline Population (HAPI)
     local_fem = LOCAL_FEM
     local_age = extract_age_shares_from_hapi(bp_df) or LOCAL_AGE.copy()
     local_2022 = BASELINE_LOCAL_2022.copy()
@@ -391,7 +437,6 @@ def enrich_hexagons(base_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
             te = tot_bp["reference_period_end"].max()
             bp_yr = pd.to_datetime(te).year
             sub_t = tot_bp[tot_bp["reference_period_end"] == te].copy()
-            cand = {}
             if "admin_level" in sub_t.columns and (sub_t["admin_level"] == 2).any():
                 s2 = sub_t[sub_t["admin_level"] == 2].copy()
                 s2["rk"] = [canonical_raion(c, n) for c, n in zip(s2.get("admin2_code", ""), s2.get("admin2_name", ""))]
@@ -404,7 +449,6 @@ def enrich_hexagons(base_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
                 if bp_yr <= 2022:
                     local_2022.update(cand)
                 else:
-                    # Оцінки UNFPA після 2022 р. вже включають ВПО станом на bp_yr — віднімаємо ВПО для чистої бази 2022
                     idp_bp = yearly_idp.get(bp_yr, latest_idp)
                     for k, val in cand.items():
                         local_2022[k] = max(20_000.0, val - float(idp_bp.get(k, 0.0)))
@@ -491,12 +535,19 @@ def discover_mapbox_targets() -> tuple[list[dict], dict, str]:
                 break
 
     grouped, ext_layers, int_layers, h_prop = {}, [], [], "population"
+    poly_sl_names, pt_sl_names = [], []
+
     for lyr in sjson.get("layers", []):
         sl = lyr.get("source-layer")
         if not sl or sl not in sl_map:
             continue
         ts_id, lid, ltype = sl_map[sl]["tileset_id"], lyr.get("id"), lyr.get("type", "")
         gkind = "polygon" if ltype in ("fill-extrusion", "fill", "line") else "point"
+        if gkind == "polygon" and sl not in poly_sl_names:
+            poly_sl_names.append(sl)
+        elif gkind == "point" and sl not in pt_sl_names:
+            pt_sl_names.append(sl)
+
         if ltype == "fill-extrusion":
             ext_layers.append(lid)
             int_layers.append(lid)
@@ -520,8 +571,38 @@ def discover_mapbox_targets() -> tuple[list[dict], dict, str]:
         [{"tileset_id": k, "geom_kind": v["geom_kind"], "layers": [{"source_layer": s, "legacy_num_fields": f} for s, f in v["layers"].items()]} for k, v in grouped.items()],
         key=lambda x: 0 if x["geom_kind"] == "polygon" else 1,
     )
-    meta = {"style_id": style_id, "style_name": style_name, "style_url": f"mapbox://styles/{owner}/{style_id}", "extrusion_layers": ext_layers, "interactive_layers": int_layers, "base_height_property": h_prop}
+    meta = {
+        "style_id": style_id,
+        "style_name": style_name,
+        "style_url": f"mapbox://styles/{owner}/{style_id}",
+        "extrusion_layers": ext_layers,
+        "interactive_layers": int_layers,
+        "polygon_source_layers": poly_sl_names,
+        "point_source_layers": pt_sl_names,
+        "base_height_property": h_prop,
+    }
     return targets, meta, owner
+
+
+def get_mapbox_s3_credentials(owner: str) -> dict:
+    """Отримує тимчасові S3-ключі Mapbox Uploads API (пробує POST та GET із детальною діагностикою)."""
+    cred_url = f"https://api.mapbox.com/uploads/v1/{owner}/credentials?access_token={MAPBOX_SECRET_TOKEN}"
+    last_status, last_body = 0, ""
+
+    for method in ("POST", "GET"):
+        resp = requests.request(method, cred_url, headers={"Content-Type": "application/json"}, timeout=30)
+        last_status, last_body = resp.status_code, resp.text
+        try:
+            data = resp.json()
+            if isinstance(data, dict) and "accessKeyId" in data:
+                return data
+        except Exception:
+            pass
+
+    raise PermissionError(
+        f"Mapbox Uploads API (/uploads/v1/{owner}/credentials) повернув HTTP {last_status}: {last_body}. "
+        f"Перевірте, чи у секретному токені MAPBOX_SECRET_TOKEN увімкнено галочки UPLOADS:WRITE та UPLOADS:READ!"
+    )
 
 
 def build_and_upload(active_gdf: gpd.GeoDataFrame, target: dict, owner: str):
@@ -541,21 +622,28 @@ def build_and_upload(active_gdf: gpd.GeoDataFrame, target: dict, owner: str):
             if lc not in sub.columns and lc not in ("h3", "ADM2_UA", "ADM3_UA", "geometry"):
                 sub[lc] = sub["population"].astype(int)
         gj = BUILD_DIR / f"{safe}_{sl}.geojson"
-        try:
-            sub.to_file(gj, driver="GeoJSON", COORDINATE_PRECISION=5, RFC7946="YES")
-        except Exception:
-            sub.to_file(gj, driver="GeoJSON")
+        write_clean_geojson(sub, gj)
         named.extend(["-L", f"{sl}:{gj}"])
 
     drop_flag = "--drop-smallest-as-needed" if target["geom_kind"] == "polygon" else "--drop-densest-as-needed"
     subprocess.run(["tippecanoe", "-o", str(mbtiles), "--force", "-Z5", "-z13", drop_flag, *named], check=True)
 
-    creds = requests.post(f"https://api.mapbox.com/uploads/v1/{owner}/credentials?access_token={MAPBOX_SECRET_TOKEN}", timeout=30).json()
-    boto3.client("s3", aws_access_key_id=creds["accessKeyId"], aws_secret_access_key=creds["secretAccessKey"], aws_session_token=creds["sessionToken"], region_name="us-east-1").upload_file(str(mbtiles), creds["bucket"], creds["key"])
+    creds = get_mapbox_s3_credentials(owner)
+    boto3.client(
+        "s3",
+        aws_access_key_id=creds["accessKeyId"],
+        aws_secret_access_key=creds["secretAccessKey"],
+        aws_session_token=creds["sessionToken"],
+        region_name="us-east-1",
+    ).upload_file(str(mbtiles), creds["bucket"], creds["key"])
 
-    up = requests.post(f"https://api.mapbox.com/uploads/v1/{owner}?access_token={MAPBOX_SECRET_TOKEN}", json={"url": creds["url"], "tileset": ts_id, "name": ts_id.split(".", 1)[-1][:32]}, timeout=30)
+    up = requests.post(
+        f"https://api.mapbox.com/uploads/v1/{owner}?access_token={MAPBOX_SECRET_TOKEN}",
+        json={"url": creds["url"], "tileset": ts_id, "name": ts_id.split(".", 1)[-1][:32]},
+        timeout=30,
+    )
     if not up.ok:
-        raise RuntimeError(f"Mapbox Upload ({ts_id}): {up.status_code} {up.text}")
+        raise RuntimeError(f"Mapbox Upload ({ts_id}): HTTP {up.status_code} {up.text}")
     uid = up.json()["id"]
     print(f"[Mapbox] Індексація {ts_id} (upload_id: {uid})...")
     for _ in range(90):
@@ -564,24 +652,63 @@ def build_and_upload(active_gdf: gpd.GeoDataFrame, target: dict, owner: str):
         if st.get("error"):
             raise RuntimeError(f"Mapbox ({ts_id}): {st['error']}")
         if st.get("complete"):
-            print(f"[Mapbox] Оновлено {ts_id}!")
+            print(f"[Mapbox] Успішно оновлено тайлсет {ts_id}!")
             return
 
 
+def export_live_geojson_bundle(active_gdf: gpd.GeoDataFrame, targets: list[dict]):
+    """Зберігає актуальні GeoJSON у cache/ для миттєвої роботи index.html на GitHub Pages."""
+    legacy_cols: set[str] = set()
+    for t in targets:
+        for li in t["layers"]:
+            legacy_cols.update(li["legacy_num_fields"])
+
+    hex_out = active_gdf[["h3", "ADM2_UA", "ADM3_UA", *EXPORT_NUM_COLS, "geometry"]].copy()
+    for lc in sorted(legacy_cols):
+        if lc not in hex_out.columns and lc not in ("h3", "ADM2_UA", "ADM3_UA", "geometry"):
+            hex_out[lc] = hex_out["population"].astype(int)
+
+    write_clean_geojson(hex_out, LIVE_HEX_GEOJSON)
+
+    pts_out = hex_out.copy()
+    pts_out["geometry"] = pts_out.to_crs(METRIC_CRS).geometry.centroid.to_crs("EPSG:4326")
+    write_clean_geojson(pts_out, LIVE_PTS_GEOJSON)
+    print(f"[GeoJSON] Збережено живі шари для вебмапи: {LIVE_HEX_GEOJSON} та {LIVE_PTS_GEOJSON}")
+
+
 def main():
+    scopes = inspect_mapbox_secret_token()
     targets, style_meta, owner = discover_mapbox_targets()
     active = enrich_hexagons(ensure_base_grid())
     active = active[active["population"] > 0].to_crs("EPSG:4326").copy()
     print(f"[Готово] Гексагонів: {len(active):,} | 2022: {active['pop_2022'].sum():,} -> 2026: {active['pop_2026'].sum():,} чол.")
 
-    for idx, t in enumerate(targets):
-        try:
-            build_and_upload(active, t, owner)
-        except Exception as exc:
-            if idx == 0:
-                raise
-            print(f"[Mapbox] Попередження для допоміжного шару {t['tileset_id']}: {exc}")
+    # 1. Завжди зберігаємо GeoJSON-шари в cache/, щоб вебмапа GitHub Pages працювала за будь-яких умов
+    export_live_geojson_bundle(active, targets)
 
+    # 2. Оновлюємо векторні тайлсети у Mapbox Studio
+    mapbox_tiles_updated = True
+    upload_error_msg = ""
+    if scopes and "uploads:write" not in scopes:
+        mapbox_tiles_updated = False
+        upload_error_msg = (
+            f"У токені MAPBOX_SECRET_TOKEN відсутній дозвіл 'uploads:write' (наявні: {scopes}). "
+            f"Створіть новий Secret token із галочками UPLOADS:WRITE та UPLOADS:READ для перезапису тайлсетів Mapbox."
+        )
+        print(f"::warning title=Потрібен дозвіл UPLOADS:WRITE у Mapbox::{upload_error_msg}")
+    else:
+        for idx, t in enumerate(targets):
+            try:
+                build_and_upload(active, t, owner)
+            except Exception as exc:
+                if idx == 0:
+                    mapbox_tiles_updated = False
+                    upload_error_msg = str(exc)
+                    print(f"::warning title=Mapbox Uploads API::{upload_error_msg}")
+                    break
+                print(f"[Mapbox] Попередження для допоміжного шару {t['tileset_id']}: {exc}")
+
+    # 3. Записуємо історію та web_config.json
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     totals = {col: int(active[col].sum()) for col in EXPORT_NUM_COLS}
     totals["hex_count"] = int(len(active))
@@ -589,8 +716,19 @@ def main():
     pd.DataFrame([{"timestamp_utc": now_iso, **totals}]).to_csv(SNAPSHOT_LOG_CSV, mode="a", header=not SNAPSHOT_LOG_CSV.exists(), index=False)
 
     pk = MAPBOX_PUBLIC_TOKEN if MAPBOX_PUBLIC_TOKEN.startswith("pk.") else ""
-    WEB_CONFIG_JSON.write_text(json.dumps({"updated_at": now_iso, "mapbox_username": owner, "public_token": pk, **style_meta, "totals": totals}, ensure_ascii=False, indent=2), encoding="utf-8")
-    print("[Config] Збережено web_config.json та історичний зріз!")
+    cfg_payload = {
+        "updated_at": now_iso,
+        "mapbox_username": owner,
+        "public_token": pk,
+        "mapbox_tiles_updated": mapbox_tiles_updated,
+        "mapbox_upload_note": upload_error_msg,
+        "live_hex_geojson": "./cache/zakarpattia_hex_2026.geojson",
+        "live_pts_geojson": "./cache/zakarpattia_pts_2026.geojson",
+        **style_meta,
+        "totals": totals,
+    }
+    WEB_CONFIG_JSON.write_text(json.dumps(cfg_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"[Config] Збережено web_config.json (mapbox_tiles_updated={mapbox_tiles_updated}) та історичний зріз!")
 
 
 if __name__ == "__main__":
