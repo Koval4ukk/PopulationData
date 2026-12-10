@@ -3,7 +3,7 @@ name: Sync HDX HAPI Population to Mapbox
 on:
   schedule:
     - cron: "0 5 * * 1"   # щопонеділка о 05:00 UTC
-  workflow_dispatch:      # кнопка ручного запуску в один клік
+  workflow_dispatch:      # ручний запуск в один клік
 
 jobs:
   update-tileset:
@@ -24,9 +24,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install geopandas pandas numpy requests boto3 pyogrio
 
-      - name: Перерахунок H3 через HDX HAPI та оновлення Mapbox
+      - name: Перерахунок H3 (2022-2026 + OSINT демографія) та оновлення Mapbox
         env:
           MAPBOX_USERNAME: ${{ secrets.MAPBOX_USERNAME }}
           MAPBOX_SECRET_TOKEN: ${{ secrets.MAPBOX_SECRET_TOKEN }}
+          MAPBOX_PUBLIC_TOKEN: ${{ secrets.MAPBOX_PUBLIC_TOKEN }}
           HAPI_CONTACT_EMAIL: ${{ secrets.HAPI_CONTACT_EMAIL }}
         run: python sync_hapi_to_mapbox.py
+
+      - name: Збереження web_config.json, кешу H3 та історії у репозиторій
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f web_config.json history/ cache/
+          git diff --staged --quiet || git commit -m "chore: оновлення демографічного зрізу Закарпаття [skip ci]"
+          git push
