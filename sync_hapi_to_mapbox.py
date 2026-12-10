@@ -28,7 +28,7 @@ APP_EMAIL = os.getenv("HAPI_CONTACT_EMAIL", "gis@carpathia.gov.ua").strip()
 HAPI_BASE = "https://hapi.humdata.org/api/v2"
 HDX_CKAN_API = "https://data.humdata.org/api/3/action/package_show"
 
-CACHED_BASE_GPKG = Path("cache/zakarpattia_base_h3_v2.gpkg")
+CACHED_BASE_GPKG = Path("cache/zakarpattia_base_h3_v3.gpkg")
 SNAPSHOT_LOG_CSV = Path("history/snapshots_summary.csv")
 WEB_CONFIG_JSON = Path("web_config.json")
 RAW_DIR = Path("raw_data")
@@ -47,13 +47,23 @@ RAION_UA_NAMES = {
     "UA2112": "Хустський",
 }
 
-FALLBACK_ADM2_2026 = {
-    "UA2102": 209_500.0,
-    "UA2104": 258_400.0,
-    "UA2106": 83_200.0,
-    "UA2108": 185_100.0,
-    "UA2110": 269_800.0,
-    "UA2112": 259_000.0,
+RAION_CENTERS = {
+    "UA2102": (22.644, 48.206),
+    "UA2104": (22.718, 48.442),
+    "UA2106": (24.205, 48.055),
+    "UA2108": (23.572, 48.016),
+    "UA2110": (22.295, 48.621),
+    "UA2112": (23.299, 48.181),
+}
+
+# Довоєнне постійне населення 6 районів Закарпаття (станом на 01.2022 ~ 1,244 тис. осіб)
+BASELINE_LOCAL_2022 = {
+    "UA2102": 206_500.0,
+    "UA2104": 251_200.0,
+    "UA2106": 82_100.0,
+    "UA2108": 183_700.0,
+    "UA2110": 254_800.0,
+    "UA2112": 265_700.0,
 }
 
 LOCAL_AGE = {"age_0_5": 0.063, "age_6_17": 0.151, "age_18_39": 0.304, "age_40_64": 0.328, "age_65_plus": 0.154}
@@ -71,24 +81,26 @@ def norm_code(val) -> str:
     return re.sub(r"[\s\-_]", "", str(val or "")).translate(HOMOGLYPHS).upper()
 
 
-def canonical_raion(code, name) -> str:
+def canonical_raion(code, name, lon: float | None = None, lat: float | None = None) -> str:
     nc = norm_code(code)
     for k in RAION_UA_NAMES:
         if nc.startswith(k):
             return k
-    nm = str(name or "").lower()
+    nm = f"{code} {name}".lower()
     stems = [
         (("берег", "bereh", "bereg"), "UA2102"),
         (("мукач", "mukach"), "UA2104"),
         (("рахів", "рахов", "rakh", "rahiv"), "UA2106"),
-        (("тячів", "тячев", "tiach", "tyach"), "UA2108"),
-        (("ужгор", "uzhhor", "uzhgor"), "UA2110"),
+        (("тячів", "тячев", "tiach", "tyach", "tachiv"), "UA2108"),
+        (("ужгор", "uzhhor", "uzhgor", "uzhor"), "UA2110"),
         (("хуст", "khust", "hust"), "UA2112"),
     ]
     for keys, target in stems:
         if any(s in nm for s in keys):
             return target
-    return nc or "UA2100"
+    if lon is not None and lat is not None:
+        return min(RAION_CENTERS, key=lambda k: (RAION_CENTERS[k][0] - lon) ** 2 + (RAION_CENTERS[k][1] - lat) ** 2)
+    return "UA2110"
 
 
 def is_zakarpattia_text(series: pd.Series) -> pd.Series:
@@ -131,11 +143,15 @@ def resolve_kontur_url() -> str:
     return "https://geodata-eu-central-1-kontur-public.s3.amazonaws.com/kontur_datasets/kontur_population_UA_20231101.gpkg.gz"
 
 
-def pick_col(columns: list[str], candidates: tuple[str, ...]) -> str | None:
+def pick_name_col(columns: list[str], level_tag: str) -> str | None:
     low = {c.lower(): c for c in columns}
-    for cand in candidates:
+    prefs = (f"{level_tag}_ua", f"{level_tag}_name_uk", f"{level_tag}_name1", f"{level_tag}_name", f"{level_tag}_en")
+    for cand in prefs:
         if cand in low:
             return low[cand]
+    for cl, orig in low.items():
+        if level_tag in cl and "pcode" not in cl and "date" not in cl and "lang" not in cl:
+            return orig
     return None
 
 
@@ -174,20 +190,17 @@ def ensure_base_grid() -> gpd.GeoDataFrame:
             continue
 
     target_adm = sorted(adm3_list)[0] if adm3_list else sorted(adm2_list)[0]
-    print(f"[COD-AB] Обрано шар: {target_adm.name}")
     adm_raw = gpd.read_file(target_adm)
     adm_raw = adm_raw[adm_raw.geometry.notna() & ~adm_raw.geometry.is_empty].copy()
     adm_raw["geometry"] = adm_raw.geometry.make_valid()
     adm_raw = adm_raw.set_crs("EPSG:4326") if adm_raw.crs is None else adm_raw.to_crs("EPSG:4326")
 
     cols = list(adm_raw.columns)
-    c_adm1 = pick_col(cols, ("adm1_pcode",))
-    c_adm2 = pick_col(cols, ("adm2_pcode",))
-    c_adm3 = pick_col(cols, ("adm3_pcode",))
-    c_adm2_nm = pick_col(cols, ("adm2_ua", "adm2_name_uk", "adm2_name1", "adm2_name", "adm2_en"))
-    c_adm3_nm = pick_col(cols, ("adm3_ua", "adm3_name_uk", "adm3_name1", "adm3_name", "adm3_en"))
+    low_cols = {c.lower(): c for c in cols}
+    c_adm1, c_adm2 = low_cols["adm1_pcode"], low_cols["adm2_pcode"]
+    c_adm2_nm = pick_name_col(cols, "adm2")
+    c_adm3_nm = pick_name_col(cols, "adm3")
 
-    # Потрійний пошук Закарпаття: 1) нормалізований код UA21, 2) назва області, 3) координати Ужгорода/Мукачева
     mask = adm_raw[c_adm1].map(norm_code).str.startswith("UA21")
     if not mask.any():
         for col in cols:
@@ -197,24 +210,20 @@ def ensure_base_grid() -> gpd.GeoDataFrame:
         uzh, muk = Point(22.295, 48.621), Point(22.718, 48.442)
         hit = adm_raw[adm_raw.geometry.contains(uzh) | adm_raw.geometry.contains(muk)]
         if not hit.empty:
-            zk_codes = set(hit[c_adm1].astype(str))
-            mask = adm_raw[c_adm1].astype(str).isin(zk_codes)
-    if not mask.any():
-        mask = adm_raw.geometry.intersects(box(*ZK_FALLBACK_BBOX))
+            mask = adm_raw[c_adm1].astype(str).isin(set(hit[c_adm1].astype(str)))
 
     adm = adm_raw[mask].copy()
-    detected_codes = adm[c_adm1].astype(str).unique().tolist()
-    print(f"[COD-AB] Знайдено полігонів Закарпаття: {len(adm)} (код області: {detected_codes})")
-
-    raw_adm2_names = adm[c_adm2_nm].astype(str) if c_adm2_nm else pd.Series("", index=adm.index)
+    reps = adm.geometry.representative_point()
+    raw_a2 = adm[c_adm2_nm].astype(str) if c_adm2_nm else pd.Series("", index=adm.index)
     adm["ADM1_RAW"] = adm[c_adm1].astype(str)
-    adm["ADM2_KEY"] = [canonical_raion(c, n) for c, n in zip(adm[c_adm2], raw_adm2_names)]
-    adm["ADM2_UA"] = [RAION_UA_NAMES.get(k, n) for k, n in zip(adm["ADM2_KEY"], raw_adm2_names)]
+    adm["ADM2_KEY"] = [canonical_raion(c, n, pt.x, pt.y) for c, n, pt in zip(adm[c_adm2], raw_a2, reps)]
+    adm["ADM2_UA"] = [RAION_UA_NAMES.get(k, n) for k, n in zip(adm["ADM2_KEY"], raw_a2)]
     adm["ADM3_UA"] = adm[c_adm3_nm].astype(str) if c_adm3_nm else ""
+    print(f"[COD-AB] Полігонів Закарпаття: {len(adm)} | Райони: {sorted(adm['ADM2_KEY'].unique().tolist())}")
+
     adm_wgs84 = adm[["ADM1_RAW", "ADM2_KEY", "ADM2_UA", "ADM3_UA", "geometry"]].copy()
 
-    kontur_dl = RAW_DIR / "kontur_dl.bin"
-    kontur_gpkg = RAW_DIR / "kontur_ua.gpkg"
+    kontur_dl, kontur_gpkg = RAW_DIR / "kontur_dl.bin", RAW_DIR / "kontur_ua.gpkg"
     download_file(resolve_kontur_url(), kontur_dl)
     with open(kontur_dl, "rb") as fc:
         is_gz = fc.read(2) == b"\x1f\x8b"
@@ -224,9 +233,7 @@ def ensure_base_grid() -> gpd.GeoDataFrame:
     else:
         shutil.move(str(kontur_dl), str(kontur_gpkg))
 
-    b4326 = adm_wgs84.total_bounds
-    if len(adm_wgs84) == 0 or not np.isfinite(b4326).all():
-        b4326 = np.array(ZK_FALLBACK_BBOX)
+    b4326 = adm_wgs84.total_bounds if len(adm_wgs84) else np.array(ZK_FALLBACK_BBOX)
     kontur_crs = pyogrio.read_info(kontur_gpkg).get("crs") or "EPSG:3857"
     bbox_native = tuple(gpd.GeoSeries([box(*b4326)], crs="EPSG:4326").to_crs(kontur_crs).total_bounds)
 
@@ -241,8 +248,7 @@ def ensure_base_grid() -> gpd.GeoDataFrame:
 
     ov = gpd.overlay(hex_p, adm_p, how="intersection", keep_geom_type=False)
     ov["ov_area"] = ov.geometry.area
-    in_zk = ov.groupby("hex_uid")["ov_area"].transform("sum")
-    ov = ov[in_zk >= 0.5 * ov["hex_area"]]
+    ov = ov[ov.groupby("hex_uid")["ov_area"].transform("sum") >= 0.5 * ov["hex_area"]]
 
     best = ov.sort_values("ov_area", ascending=False).drop_duplicates("hex_uid")
     merged = hex_gdf.merge(best[["hex_uid", "ADM1_RAW", "ADM2_KEY", "ADM2_UA", "ADM3_UA"]], on="hex_uid", how="inner")
@@ -259,32 +265,34 @@ def ensure_base_grid() -> gpd.GeoDataFrame:
 def fetch_hapi_zk(theme_path: str, known_adm1: set[str]) -> pd.DataFrame:
     app_id = base64.b64encode(f"{APP_NAME}:{APP_EMAIL}".encode("utf-8")).decode("utf-8")
     headers = {"X-HDX-HAPI-APP-IDENTIFIER": app_id, "Accept": "application/json"}
-    rows, offset, limit = [], 0, 1000
-    try:
-        while True:
-            params = {"location_code": "UKR", "app_identifier": app_id, "output_format": "json", "limit": limit, "offset": offset}
-            r = requests.get(f"{HAPI_BASE}/{theme_path}", headers=headers, params=params, timeout=45)
-            if not r.ok:
-                break
-            batch = r.json().get("data", [])
-            rows.extend(batch)
-            if len(batch) < limit:
-                break
-            offset += limit
-    except Exception as exc:
-        print(f"[HAPI] Попередження {theme_path}: {exc}")
-        return pd.DataFrame()
-
-    df = pd.DataFrame(rows)
-    if df.empty:
-        return df
-    m = pd.Series(False, index=df.index)
-    if "admin1_code" in df.columns:
-        nc = df["admin1_code"].map(norm_code)
-        m = m | nc.str.startswith("UA21") | nc.isin({norm_code(x) for x in known_adm1})
-    if "admin1_name" in df.columns:
-        m = m | is_zakarpattia_text(df["admin1_name"])
-    return df[m].copy()
+    for extra in ({"admin1_code": "UA21"}, {"admin1_name": "Zakarpatska"}, {}):
+        rows, offset, limit = [], 0, 1000
+        try:
+            while offset < 15000:
+                params = {"location_code": "UKR", **extra, "app_identifier": app_id, "output_format": "json", "limit": limit, "offset": offset}
+                r = requests.get(f"{HAPI_BASE}/{theme_path}", headers=headers, params=params, timeout=40)
+                if not r.ok:
+                    break
+                batch = r.json().get("data", [])
+                rows.extend(batch)
+                if len(batch) < limit:
+                    break
+                offset += limit
+        except Exception:
+            continue
+        df = pd.DataFrame(rows)
+        if df.empty:
+            continue
+        m = pd.Series(False, index=df.index)
+        if "admin1_code" in df.columns:
+            nc = df["admin1_code"].map(norm_code)
+            m = m | nc.str.startswith("UA21") | nc.isin({norm_code(x) for x in known_adm1})
+        if "admin1_name" in df.columns:
+            m = m | is_zakarpattia_text(df["admin1_name"])
+        sub = df[m].copy()
+        if not sub.empty:
+            return sub
+    return pd.DataFrame()
 
 
 def largest_remainder_round(series: pd.Series, target_sum: int) -> pd.Series:
@@ -300,41 +308,50 @@ def largest_remainder_round(series: pd.Series, target_sum: int) -> pd.Series:
     return floored
 
 
+def extract_age_shares_from_hapi(bp_df: pd.DataFrame) -> dict[str, float] | None:
+    if bp_df.empty or "age_range" not in bp_df.columns or "min_age" not in bp_df.columns:
+        return None
+    sub = bp_df[bp_df["age_range"].astype(str).str.lower() != "all"].copy()
+    if "gender" in sub.columns and (sub["gender"].astype(str).str.lower() == "all").any():
+        sub = sub[sub["gender"].astype(str).str.lower() == "all"]
+    if sub.empty:
+        return None
+    te = sub["reference_period_end"].max()
+    sub = sub[sub["reference_period_end"] == te]
+    buckets = {"age_0_5": 0.0, "age_6_17": 0.0, "age_18_39": 0.0, "age_40_64": 0.0, "age_65_plus": 0.0}
+    for _, row in sub.iterrows():
+        if pd.isna(row.get("min_age")):
+            continue
+        a0 = int(row["min_age"])
+        a1 = int(row["max_age"]) if pd.notna(row.get("max_age")) else max(a0 + 10, 85)
+        per_yr = float(row["population"]) / max(1, a1 - a0 + 1)
+        for age in range(a0, a1 + 1):
+            if age <= 5:
+                buckets["age_0_5"] += per_yr
+            elif age <= 17:
+                buckets["age_6_17"] += per_yr
+            elif age <= 39:
+                buckets["age_18_39"] += per_yr
+            elif age <= 64:
+                buckets["age_40_64"] += per_yr
+            else:
+                buckets["age_65_plus"] += per_yr
+    tot = sum(buckets.values())
+    return {k: v / tot for k, v in buckets.items()} if tot > 100_000 else None
+
+
 def enrich_hexagons(base_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     gdf = base_gdf.reset_index(drop=True).copy()
     known_adm1 = set(gdf["ADM1_RAW"].astype(str).unique()) if "ADM1_RAW" in gdf.columns else {"UA21"}
 
-    hn_df = fetch_hapi_zk("affected-people/humanitarian-needs", known_adm1)
+    bp_df = fetch_hapi_zk("geography-infrastructure/baseline-population", known_adm1)
     idp_df = fetch_hapi_zk("affected-people/idps", known_adm1)
 
     raion_w = gdf.groupby("ADM2_KEY")["pop_base"].sum().to_dict()
     tot_w = sum(raion_w.values()) or 1.0
     raion_sh = {k: v / tot_w for k, v in raion_w.items()}
 
-    if not hn_df.empty:
-        if "population_status" in hn_df.columns and (hn_df["population_status"].astype(str).str.lower() == "all").any():
-            hn_df = hn_df[hn_df["population_status"].astype(str).str.lower() == "all"]
-        for sc in ("sector_code", "sector_name"):
-            if sc in hn_df.columns and (hn_df[sc].astype(str).str.lower() == "intersectoral").any():
-                hn_df = hn_df[hn_df[sc].astype(str).str.lower() == "intersectoral"]
-                break
-
-    t0_date, base_adm2 = "2025-01-01", {}
-    if not hn_df.empty and "admin_level" in hn_df.columns and (hn_df["admin_level"] == 2).any():
-        sub = hn_df[hn_df["admin_level"] == 2].copy()
-        sub["rk"] = [canonical_raion(c, n) for c, n in zip(sub.get("admin2_code", ""), sub.get("admin2_name", ""))]
-        t0_date = sub["reference_period_start"].max()
-        base_adm2 = sub[sub["reference_period_start"] == t0_date].groupby("rk")["population"].max().astype(float).to_dict()
-    elif not hn_df.empty:
-        t0_date = hn_df["reference_period_start"].max()
-        val = float(hn_df[hn_df["reference_period_start"] == t0_date]["population"].max())
-        base_adm2 = {k: val * sh for k, sh in raion_sh.items()}
-
-    if not base_adm2:
-        base_adm2 = {k: FALLBACK_ADM2_2026.get(k, 1_265_000.0 * sh) for k, sh in raion_sh.items()}
-    for rk, sh in raion_sh.items():
-        base_adm2.setdefault(rk, sum(base_adm2.values()) * sh)
-
+    # 1. Хвилі ВПО за 2022–2026 рр. з IOM DTM (HAPI affected-people/idps)
     yearly_idp: dict[int, dict[str, float]] = {}
     if not idp_df.empty and "reference_period_end" in idp_df.columns:
         if "assessment_type" in idp_df.columns and (idp_df["assessment_type"].astype(str).str.upper() == "BA").any():
@@ -351,26 +368,57 @@ def enrich_hexagons(base_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
                 tot_i = float(grp[grp["reference_period_end"] == te]["population"].max())
                 yearly_idp[int(yr)] = {k: tot_i * sh for k, sh in raion_sh.items()}
 
-    t0_yr = pd.to_datetime(t0_date).year
-    def_idp = {k: v * 0.115 for k, v in base_adm2.items()}
-    idp_t0 = yearly_idp.get(t0_yr, yearly_idp.get(max(yearly_idp), def_idp) if yearly_idp else def_idp)
-    idp_now = yearly_idp.get(max(yearly_idp), idp_t0) if yearly_idp else idp_t0
+    default_idp_2026 = {k: 126_000.0 * raion_sh.get(k, 1 / 6) for k in BASELINE_LOCAL_2022}
+    latest_idp = yearly_idp.get(max(yearly_idp), default_idp_2026) if yearly_idp else default_idp_2026
 
+    # 2. Базове населення та реальна демографія (стать і вік) з UNFPA Baseline Population (HAPI)
+    local_fem = LOCAL_FEM
+    local_age = extract_age_shares_from_hapi(bp_df) or LOCAL_AGE.copy()
+    local_2022 = BASELINE_LOCAL_2022.copy()
+
+    if not bp_df.empty:
+        if "age_range" in bp_df.columns and "gender" in bp_df.columns:
+            sex_rows = bp_df[bp_df["age_range"].astype(str).str.lower() == "all"]
+            f_sum = float(sex_rows[sex_rows["gender"].astype(str).str.lower() == "f"]["population"].sum())
+            m_sum = float(sex_rows[sex_rows["gender"].astype(str).str.lower() == "m"]["population"].sum())
+            if (f_sum + m_sum) > 100_000:
+                local_fem = round(f_sum / (f_sum + m_sum), 4)
+
+        g_all = bp_df["gender"].astype(str).str.lower() == "all" if "gender" in bp_df.columns else True
+        a_all = bp_df["age_range"].astype(str).str.lower() == "all" if "age_range" in bp_df.columns else True
+        tot_bp = bp_df[g_all & a_all].copy()
+        if not tot_bp.empty:
+            te = tot_bp["reference_period_end"].max()
+            bp_yr = pd.to_datetime(te).year
+            sub_t = tot_bp[tot_bp["reference_period_end"] == te].copy()
+            cand = {}
+            if "admin_level" in sub_t.columns and (sub_t["admin_level"] == 2).any():
+                s2 = sub_t[sub_t["admin_level"] == 2].copy()
+                s2["rk"] = [canonical_raion(c, n) for c, n in zip(s2.get("admin2_code", ""), s2.get("admin2_name", ""))]
+                cand = s2.groupby("rk")["population"].max().astype(float).to_dict()
+            else:
+                v1 = float(sub_t["population"].max())
+                cand = {k: v1 * sh for k, sh in raion_sh.items()}
+
+            if sum(cand.values()) >= 1_050_000:
+                if bp_yr <= 2022:
+                    local_2022.update(cand)
+                else:
+                    # Оцінки UNFPA після 2022 р. вже включають ВПО станом на bp_yr — віднімаємо ВПО для чистої бази 2022
+                    idp_bp = yearly_idp.get(bp_yr, latest_idp)
+                    for k, val in cand.items():
+                        local_2022[k] = max(20_000.0, val - float(idp_bp.get(k, 0.0)))
+
+    wave_mult = {2023: 1.22, 2024: 1.09, 2025: 1.03, 2026: 1.00}
     base_sums = gdf.groupby("ADM2_KEY")["pop_base"].transform("sum")
     for yr in (2022, 2023, 2024, 2025, 2026):
-        targets = {}
-        for k, bval in base_adm2.items():
-            loc22 = max(10_000.0, bval - float(idp_t0.get(k, 0.0)))
-            if yr == 2022:
-                targets[k] = loc22
-            else:
-                yi = float(yearly_idp.get(yr, idp_now).get(k, idp_now.get(k, 0.0)))
-                if yr == 2023 and 2023 not in yearly_idp:
-                    yi *= 1.18
-                elif yr == 2024 and 2024 not in yearly_idp:
-                    yi *= 1.07
-                targets[k] = loc22 + yi
-
+        if yr == 2022:
+            targets = local_2022.copy()
+        else:
+            targets = {
+                k: bval + (float(yearly_idp[yr].get(k, 0.0)) if yr in yearly_idp else float(latest_idp.get(k, 0.0)) * wave_mult[yr])
+                for k, bval in local_2022.items()
+            }
         mapped = gdf["ADM2_KEY"].map(targets)
         valid = mapped.notna() & (base_sums > 0)
         raw_s = pd.Series(np.where(valid, gdf["pop_base"] * (mapped / base_sums), gdf["pop_base"]), index=gdf.index)
@@ -385,11 +433,11 @@ def enrich_hexagons(base_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
 
     pop_arr = gdf["population"].to_numpy(dtype=float)
     idp_r = np.clip(np.divide(gdf["idp_est"].to_numpy(dtype=float), pop_arr, out=np.zeros_like(pop_arr), where=pop_arr > 0), 0.0, 0.65)
-    gdf["female"] = np.round(pop_arr * ((1.0 - idp_r) * LOCAL_FEM + idp_r * IDP_FEM)).astype(int)
+    gdf["female"] = np.round(pop_arr * ((1.0 - idp_r) * local_fem + idp_r * IDP_FEM)).astype(int)
     gdf["male"] = gdf["population"] - gdf["female"]
 
     age_cols = ["age_0_5", "age_6_17", "age_18_39", "age_40_64", "age_65_plus"]
-    lw = np.array([LOCAL_AGE[c] for c in age_cols], dtype=float)
+    lw = np.array([local_age[c] for c in age_cols], dtype=float)
     iw = np.array([IDP_AGE[c] for c in age_cols], dtype=float)
     raw_age = pop_arr[:, None] * ((1.0 - idp_r[:, None]) * (lw / lw.sum())[None, :] + idp_r[:, None] * (iw / iw.sum())[None, :])
     fl_age = np.floor(raw_age).astype(int)
@@ -493,10 +541,14 @@ def build_and_upload(active_gdf: gpd.GeoDataFrame, target: dict, owner: str):
             if lc not in sub.columns and lc not in ("h3", "ADM2_UA", "ADM3_UA", "geometry"):
                 sub[lc] = sub["population"].astype(int)
         gj = BUILD_DIR / f"{safe}_{sl}.geojson"
-        sub.to_file(gj, driver="GeoJSON", lco={"RFC7946": "YES", "COORDINATE_PRECISION": "5"})
+        try:
+            sub.to_file(gj, driver="GeoJSON", COORDINATE_PRECISION=5, RFC7946="YES")
+        except Exception:
+            sub.to_file(gj, driver="GeoJSON")
         named.extend(["-L", f"{sl}:{gj}"])
 
-    subprocess.run(["tippecanoe", "-o", str(mbtiles), "--force", "-Z0", "-z13", "-r1", "--no-tiny-polygon-reduction", "--no-feature-limit", "--no-tile-size-limit", *named], check=True)
+    drop_flag = "--drop-smallest-as-needed" if target["geom_kind"] == "polygon" else "--drop-densest-as-needed"
+    subprocess.run(["tippecanoe", "-o", str(mbtiles), "--force", "-Z5", "-z13", drop_flag, *named], check=True)
 
     creds = requests.post(f"https://api.mapbox.com/uploads/v1/{owner}/credentials?access_token={MAPBOX_SECRET_TOKEN}", timeout=30).json()
     boto3.client("s3", aws_access_key_id=creds["accessKeyId"], aws_secret_access_key=creds["secretAccessKey"], aws_session_token=creds["sessionToken"], region_name="us-east-1").upload_file(str(mbtiles), creds["bucket"], creds["key"])
