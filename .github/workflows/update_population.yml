@@ -39,3 +39,41 @@ jobs:
           git add -f web_config.json history/ cache/
           git diff --staged --quiet || git commit -m "chore: оновлення демографічного зрізу Закарпаття [skip ci]"
           git push
+
+  deploy-pages:
+    needs: update-tileset
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Підготовка вебмапи _site із публічним токеном pk.*
+        env:
+          MAPBOX_PUBLIC_TOKEN: ${{ secrets.MAPBOX_PUBLIC_TOKEN }}
+        run: |
+          mkdir -p _site
+          cp index.html _site/index.html
+          cp -r cache _site/cache
+          python3 -c 'import os, json; from pathlib import Path; cfg = json.loads(Path("web_config.json").read_text(encoding="utf-8")); pk = os.getenv("MAPBOX_PUBLIC_TOKEN", "").strip(); cfg.update({"public_token": pk} if pk.startswith("pk.") else {}); Path("_site/web_config.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")'
+
+      - name: Налаштування та деплой GitHub Pages
+        uses: actions/configure-pages@v5
+        continue-on-error: true
+
+      - name: Пакування артефакту вебмапи
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Публікація на GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
