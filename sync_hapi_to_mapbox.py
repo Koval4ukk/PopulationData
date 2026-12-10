@@ -108,19 +108,9 @@ def is_zakarpattia_text(series: pd.Series) -> pd.Series:
     return series.astype(str).str.lower().str.contains("zakarp|transcarp|закарпат", regex=True, na=False)
 
 
-def inspect_mapbox_secret_token() -> list[str]:
-    """Перевіряє тип і список дозволів (scopes) токена Mapbox без виводу самого секрету."""
-    try:
-        r = requests.get(f"https://api.mapbox.com/tokens/v2?access_token={MAPBOX_SECRET_TOKEN}", timeout=20)
-        data = r.json()
-        tok_info = data.get("token", {})
-        usage = tok_info.get("usage", "unknown")
-        scopes = tok_info.get("scopes", [])
-        print(f"[Mapbox Token] Код перевірки: {data.get('code')} | Тип: {usage} | Права (scopes): {scopes}")
-        return scopes
-    except Exception as exc:
-        print(f"[Mapbox Token] Не вдалося перевірити scopes через /tokens/v2: {exc}")
-        return []
+def inspect_mapbox_token_prefix():
+    prefix = MAPBOX_SECRET_TOKEN[:3] if len(MAPBOX_SECRET_TOKEN) >= 3 else "???"
+    print(f"[Mapbox Token] Префікс MAPBOX_SECRET_TOKEN: '{prefix}*' (очікується 'sk.*')")
 
 
 def download_file(url: str, dest: Path):
@@ -585,23 +575,17 @@ def discover_mapbox_targets() -> tuple[list[dict], dict, str]:
 
 
 def get_mapbox_s3_credentials(owner: str) -> dict:
-    """Отримує тимчасові S3-ключі Mapbox Uploads API (пробує POST та GET із детальною діагностикою)."""
     cred_url = f"https://api.mapbox.com/uploads/v1/{owner}/credentials?access_token={MAPBOX_SECRET_TOKEN}"
-    last_status, last_body = 0, ""
-
-    for method in ("POST", "GET"):
-        resp = requests.request(method, cred_url, headers={"Content-Type": "application/json"}, timeout=30)
-        last_status, last_body = resp.status_code, resp.text
-        try:
-            data = resp.json()
-            if isinstance(data, dict) and "accessKeyId" in data:
-                return data
-        except Exception:
-            pass
+    resp = requests.post(cred_url, timeout=30)
+    try:
+        data = resp.json()
+        if isinstance(data, dict) and "accessKeyId" in data:
+            return data
+    except Exception:
+        pass
 
     raise PermissionError(
-        f"Mapbox Uploads API (/uploads/v1/{owner}/credentials) повернув HTTP {last_status}: {last_body}. "
-        f"Перевірте, чи у секретному токені MAPBOX_SECRET_TOKEN увімкнено галочки UPLOADS:WRITE та UPLOADS:READ!"
+        f"POST /uploads/v1/{owner}/credentials повернув HTTP {resp.status_code}: {resp.text}"
     )
 
 
@@ -657,7 +641,6 @@ def build_and_upload(active_gdf: gpd.GeoDataFrame, target: dict, owner: str):
 
 
 def export_live_geojson_bundle(active_gdf: gpd.GeoDataFrame, targets: list[dict]):
-    """Зберігає актуальні GeoJSON у cache/ для миттєвої роботи index.html на GitHub Pages."""
     legacy_cols: set[str] = set()
     for t in targets:
         for li in t["layers"]:
@@ -677,58 +660,45 @@ def export_live_geojson_bundle(active_gdf: gpd.GeoDataFrame, targets: list[dict]
 
 
 def main():
-    scopes = inspect_mapbox_secret_token()
+    inspect_mapbox_token_prefix()
     targets, style_meta, owner = discover_mapbox_targets()
     active = enrich_hexagons(ensure_base_grid())
     active = active[active["population"] > 0].to_crs("EPSG:4326").copy()
     print(f"[Готово] Гексагонів: {len(active):,} | 2022: {active['pop_2022'].sum():,} -> 2026: {active['pop_2026'].sum():,} чол.")
 
-    # 1. Завжди зберігаємо GeoJSON-шари в cache/, щоб вебмапа GitHub Pages працювала за будь-яких умов
     export_live_geojson_bundle(active, targets)
 
-    # 2. Оновлюємо векторні тайлсети у Mapbox Studio
     mapbox_tiles_updated = True
     upload_error_msg = ""
-    if scopes and "uploads:write" not in scopes:
-        mapbox_tiles_updated = False
-        upload_error_msg = (
-            f"У токені MAPBOX_SECRET_TOKEN відсутній дозвіл 'uploads:write' (наявні: {scopes}). "
-            f"Створіть новий Secret token із галочками UPLOADS:WRITE та UPLOADS:READ для перезапису тайлсетів Mapbox."
-        )
-        print(f"::warning title=Потрібен дозвіл UPLOADS:WRITE у Mapbox::{upload_error_msg}")
-    else:
-        for idx, t in enumerate(targets):
-            try:
-                build_and_upload(active, t, owner)
-            except Exception as exc:
-                if idx == 0:
-                    mapbox_tiles_updated = False
-                    upload_error_msg = str(exc)
-                    print(f"::warning title=Mapbox Uploads API::{upload_error_msg}")
-                    break
-                print(f"[Mapbox] Попередження для допоміжного шару {t['tileset_id']}: {exc}")
+    for idx, t in enumerate(targets):
+        try:
+            build_and_upload(active, t, owner)
+        except Exception as exc:
+            if idx == 0:
+                mapbox_tiles_updated = False
+                upload_error_msg = str(exc)
+                print(f"::warning title=Mapbox Uploads API::{upload_error_msg}")
+                break
+            print(f"[Mapbox] Попередження для допоміжного шару {t['tileset_id']}: {exc}")
 
-    # 3. Записуємо історію та web_config.json
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     totals = {col: int(active[col].sum()) for col in EXPORT_NUM_COLS}
     totals["hex_count"] = int(len(active))
     SNAPSHOT_LOG_CSV.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame([{"timestamp_utc": now_iso, **totals}]).to_csv(SNAPSHOT_LOG_CSV, mode="a", header=not SNAPSHOT_LOG_CSV.exists(), index=False)
 
-    pk = MAPBOX_PUBLIC_TOKEN if MAPBOX_PUBLIC_TOKEN.startswith("pk.") else ""
+    # У Git НЕ записуємо жодних токенів Mapbox (щоб не блокував GitHub Push Protection GH013).
     cfg_payload = {
         "updated_at": now_iso,
         "mapbox_username": owner,
-        "public_token": pk,
         "mapbox_tiles_updated": mapbox_tiles_updated,
-        "mapbox_upload_note": upload_error_msg,
         "live_hex_geojson": "./cache/zakarpattia_hex_2026.geojson",
         "live_pts_geojson": "./cache/zakarpattia_pts_2026.geojson",
         **style_meta,
         "totals": totals,
     }
     WEB_CONFIG_JSON.write_text(json.dumps(cfg_payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"[Config] Збережено web_config.json (mapbox_tiles_updated={mapbox_tiles_updated}) та історичний зріз!")
+    print(f"[Config] Збережено чистий web_config.json без токенів (mapbox_tiles_updated={mapbox_tiles_updated}).")
 
 
 if __name__ == "__main__":
