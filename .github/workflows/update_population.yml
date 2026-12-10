@@ -1,0 +1,32 @@
+name: Sync HDX HAPI Population to Mapbox
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"   # щопонеділка о 05:00 UTC
+  workflow_dispatch:      # кнопка ручного запуску в один клік
+
+jobs:
+  update-tileset:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Налаштування Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Встановлення Tippecanoe та Python-залежностей
+        run: |
+          sudo apt-get update && sudo apt-get install -y tippecanoe
+          python -m pip install --upgrade pip
+          pip install geopandas pandas numpy requests boto3 pyogrio
+
+      - name: Перерахунок H3 через HDX HAPI та оновлення Mapbox
+        env:
+          MAPBOX_USERNAME: ${{ secrets.MAPBOX_USERNAME }}
+          MAPBOX_SECRET_TOKEN: ${{ secrets.MAPBOX_SECRET_TOKEN }}
+          HAPI_CONTACT_EMAIL: ${{ secrets.HAPI_CONTACT_EMAIL }}
+        run: python sync_hapi_to_mapbox.py
