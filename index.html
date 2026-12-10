@@ -147,7 +147,7 @@
 <script>
   const FALLBACK_PUBLIC_TOKEN = "";
   const FALLBACK_STYLE_URL = "";
-  const RAW_GITHUB_CONFIG = "https://raw.githubusercontent.com/Koval4ukk/PopulationData/main/web_config.json";
+  const RAW_GH_BASE = "https://raw.githubusercontent.com/Koval4ukk/PopulationData/main";
 
   const METRIC_MULTIPLIERS = {
     year: 1.0,
@@ -159,14 +159,15 @@
     age_65_plus: 3.2
   };
 
-  async function loadWebConfig() {
-    for (const url of [`./web_config.json?t=${Date.now()}`, `${RAW_GITHUB_CONFIG}?t=${Date.now()}`]) {
+  async function fetchJsonWithFallback(relPath) {
+    const clean = relPath.replace(/^\.\//, "");
+    for (const url of [`./${clean}?t=${Date.now()}`, `${RAW_GH_BASE}/${clean}?t=${Date.now()}`]) {
       try {
         const res = await fetch(url);
         if (res.ok) return await res.json();
       } catch (_) {}
     }
-    return {};
+    return null;
   }
 
   function rewriteHeightExpression(origExpr, origProp, targetProp, mult) {
@@ -191,6 +192,43 @@
     }
 
     return ["*", valExpr, 3.0];
+  }
+
+  async function attachLiveGeojsonIfNeeded(map, cfg) {
+    const forceLive = new URLSearchParams(window.location.search).get("live") === "1";
+    if (cfg.mapbox_tiles_updated && !forceLive) return;
+
+    const [hexData, ptsData] = await Promise.all([
+      fetchJsonWithFallback(cfg.live_hex_geojson || "cache/zakarpattia_hex_2026.geojson"),
+      fetchJsonWithFallback(cfg.live_pts_geojson || "cache/zakarpattia_pts_2026.geojson")
+    ]);
+    if (!hexData) return;
+
+    map.addSource("zk-live-hex", { type: "geojson", data: hexData });
+    if (ptsData) map.addSource("zk-live-pts", { type: "geojson", data: ptsData });
+
+    const polySLs = new Set(cfg.polygon_source_layers || ["Population_hex-07qosg"]);
+    const ptSLs = new Set(cfg.point_source_layers || ["PopulationDensity"]);
+    const snapshot = [...(map.getStyle().layers || [])];
+
+    for (let i = 0; i < snapshot.length; i++) {
+      const lyr = snapshot[i];
+      const sl = lyr["source-layer"];
+      if (!sl) continue;
+
+      let newSource = null;
+      if (polySLs.has(sl)) newSource = "zk-live-hex";
+      else if (ptSLs.has(sl) && ptsData) newSource = "zk-live-pts";
+      if (!newSource) continue;
+
+      const beforeId = snapshot[i + 1] ? snapshot[i + 1].id : undefined;
+      const clone = JSON.parse(JSON.stringify(lyr));
+      delete clone["source-layer"];
+      clone.source = newSource;
+
+      map.removeLayer(lyr.id);
+      map.addLayer(clone, beforeId);
+    }
   }
 
   function startMap(token, styleUrl, cfg) {
@@ -231,7 +269,9 @@
     }
     updateHeaderKPIs(slider.value);
 
-    map.on("load", () => {
+    map.on("load", async () => {
+      await attachLiveGeojsonIfNeeded(map, cfg);
+
       const styleLayers = map.getStyle().layers || [];
       const extrusionLayers = (cfg.extrusion_layers && cfg.extrusion_layers.length)
         ? cfg.extrusion_layers.filter((id) => map.getLayer(id))
@@ -368,7 +408,7 @@
   }
 
   (async function init() {
-    const cfg = await loadWebConfig();
+    const cfg = (await fetchJsonWithFallback("web_config.json")) || {};
     const token = cfg.public_token || FALLBACK_PUBLIC_TOKEN || localStorage.getItem("zk_mapbox_pk") || "";
     const styleUrl = cfg.style_url || FALLBACK_STYLE_URL || localStorage.getItem("zk_mapbox_style") || "";
 
