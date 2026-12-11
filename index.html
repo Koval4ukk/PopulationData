@@ -13,48 +13,66 @@
 
     #control-panel {
       position: absolute; bottom: 24px; left: 20px; z-index: 10;
-      width: 345px; max-width: calc(100vw - 40px);
+      width: 356px; max-width: calc(100vw - 40px);
       padding: 15px 17px; border-radius: 14px;
-      background: rgba(11, 19, 26, 0.88); backdrop-filter: blur(10px);
-      border: 1px solid rgba(138, 212, 228, 0.25); color: #e2f1f5;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      background: rgba(11, 19, 26, 0.90); backdrop-filter: blur(10px);
+      border: 1px solid rgba(138, 212, 228, 0.26); color: #e2f1f5;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58);
     }
-    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
     .panel-title { font-size: 14px; font-weight: 700; color: #9be2f2; letter-spacing: 0.2px; }
-    .sync-tag { font-size: 10.5px; color: #94a3b8; }
+    .sync-tag { font-size: 10.5px; color: #94a3b8; white-space: nowrap; }
 
-    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-    .kpi-box { background: rgba(30, 41, 59, 0.65); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 8px; padding: 7px 10px; }
-    .kpi-label { font-size: 10.5px; color: #94a3b8; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .kpi-box { background: rgba(30, 41, 59, 0.68); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 8px; padding: 7px 10px; }
+    .kpi-label { font-size: 10.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .kpi-val { font-size: 15px; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+    .kpi-sub { font-size: 10px; color: #94a3b8; margin-top: 1px; }
     .kpi-val.delta-pos { color: #4ade80; }
+    .kpi-val.delta-neg { color: #f87171; }
+    .kpi-val.delta-zero { color: #cbd5e1; }
 
-    .slider-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-size: 12.5px; }
+    /* Міні-гістограма динаміки обраної групи за 2022–2026 рр. */
+    .trend-strip {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; align-items: end;
+      height: 44px; padding: 6px 8px 4px; margin-bottom: 10px;
+      background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.14); border-radius: 8px;
+    }
+    .trend-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; cursor: pointer; }
+    .trend-bar-wrap { width: 100%; flex: 1; display: flex; align-items: flex-end; justify-content: center; }
+    .trend-bar { width: 72%; min-height: 3px; border-radius: 3px 3px 1px 1px; background: rgba(148, 210, 228, 0.38); transition: height 0.25s ease, background 0.2s ease; }
+    .trend-col.active .trend-bar { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.55); }
+    .trend-val { font-size: 9.5px; color: #94a3b8; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+    .trend-col.active .trend-val { color: #fbbf24; font-weight: 700; }
+
+    .slider-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 12.5px; }
     #play-btn {
       background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 6px; padding: 3px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+      border-radius: 6px; padding: 3px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
     }
     #play-btn:hover { background: rgba(245, 158, 11, 0.28); }
     #year-slider { width: 100%; accent-color: #f59e0b; cursor: pointer; margin: 4px 0; }
-    .year-ticks { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; margin-bottom: 11px; }
+    .year-ticks { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; margin-bottom: 10px; }
 
     .select-label { display: block; font-size: 11.5px; color: #cbd5e1; margin-bottom: 5px; }
     #metric-select {
       width: 100%; padding: 7px 9px; border-radius: 8px;
-      background: #16222f; color: #f1f5f9; border: 1px solid #334155; font-size: 12.5px; outline: none;
+      background: #16222f; color: #f1f5f9; border: 1px solid #334155; font-size: 12.5px; outline: none; cursor: pointer;
     }
+    #metric-select:focus { border-color: #38bdf8; }
 
     .ova-credit {
-      position: absolute; bottom: 4px; right: 10px; z-index: 5;
-      font-size: 11px; color: rgba(226, 232, 240, 0.72); pointer-events: none;
-      text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+      position: absolute; bottom: 26px; right: 10px; z-index: 5;
+      padding: 3px 8px; border-radius: 6px;
+      background: rgba(11, 19, 26, 0.72); border: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 11px; color: rgba(226, 232, 240, 0.85); pointer-events: none;
     }
 
-    .mapboxgl-popup-content { padding: 13px 15px !important; border-radius: 11px !important; box-shadow: 0 10px 25px rgba(0,0,0,0.35) !important; }
-    .pop-card { font-family: system-ui, sans-serif; min-width: 245px; color: #0f172a; }
+    .mapboxgl-popup-content { padding: 13px 15px !important; border-radius: 11px !important; box-shadow: 0 10px 25px rgba(0,0,0,0.38) !important; }
+    .pop-card { font-family: system-ui, sans-serif; min-width: 255px; color: #0f172a; }
     .pop-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 7px; }
-    .pop-main-num { font-size: 18px; font-weight: 800; color: #0f172a; }
-    .pop-badge { padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 700; }
+    .pop-main-num { font-size: 17px; font-weight: 800; color: #0f172a; }
+    .pop-badge { padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 700; white-space: nowrap; }
     .pop-badge.pos { background: #dcfce7; color: #166534; }
     .pop-badge.zero { background: #f1f5f9; color: #475569; }
     .pop-badge.neg { background: #fee2e2; color: #991b1b; }
@@ -62,10 +80,12 @@
     .sex-header { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; }
     .sex-bar { display: flex; height: 7px; border-radius: 4px; overflow: hidden; margin: 4px 0 9px; background: #e2e8f0; }
     .age-table { border-top: 1px solid #f1f5f9; padding-top: 6px; }
-    .age-row { display: grid; grid-template-columns: 118px 1fr 34px; align-items: center; gap: 6px; font-size: 11.5px; margin-bottom: 4px; }
+    .age-row { display: grid; grid-template-columns: 122px 1fr 36px; align-items: center; gap: 6px; font-size: 11.5px; padding: 2px 4px; border-radius: 4px; margin-bottom: 2px; }
+    .age-row.active-cohort { background: #fef3c7; font-weight: 700; }
     .age-track { height: 5px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
     .age-fill { height: 100%; background: #0ea5e9; border-radius: 3px; }
-    .yr-strip { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 6px; border-top: 1px dashed #cbd5e1; font-size: 10.5px; color: #64748b; }
+    .age-row.active-cohort .age-fill { background: #d97706; }
+    .yr-strip { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 6px; border-top: 1px dashed #cbd5e1; font-size: 10.5px; color: #64748b; gap: 4px; }
 
     #token-modal {
       display: none; position: fixed; inset: 0; z-index: 100;
@@ -99,12 +119,16 @@
     <div class="kpi-box">
       <div class="kpi-label" id="kpi-year-title">Населення області (2026)</div>
       <div class="kpi-val" id="kpi-total-val">—</div>
+      <div class="kpi-sub" id="kpi-share-sub">100% наявного населення</div>
     </div>
     <div class="kpi-box">
-      <div class="kpi-label">Зміна до поч. 2022 р.</div>
+      <div class="kpi-label" id="kpi-delta-title">Зміна до поч. 2022 р.</div>
       <div class="kpi-val delta-pos" id="kpi-delta-val">—</div>
+      <div class="kpi-sub" id="kpi-delta-sub">відносно довоєнної бази</div>
     </div>
   </div>
+
+  <div class="trend-strip" id="trend-strip" title="Клікніть на стовпчик для переходу до року"></div>
 
   <div class="slider-top">
     <span>Рік зрізу: <b id="year-display" style="color:#fbbf24;">2026 (Актуальний)</b></span>
@@ -115,15 +139,17 @@
     <span>2022</span><span>2023</span><span>2024</span><span>2025</span><span>2026</span>
   </div>
 
-  <label class="select-label" for="metric-select">Висота 3D-стовпчиків (аналітичний зріз):</label>
+  <label class="select-label" for="metric-select">Висота 3D-стовпчиків та динаміка по групі:</label>
   <select id="metric-select">
-    <option value="year">Усе наявне населення (за обраним роком)</option>
-    <option value="idp_est">Приріст населення / оцінка ВПО (Δ до 2022)</option>
+    <option value="year">Усе наявне населення</option>
+    <option value="idp_est">Приріст населення / оцінка ВПО</option>
     <option value="age_0_5">Діти 0–5 років (дошкільна мережа)</option>
     <option value="age_6_17">Діти 6–17 років (школи та укриття)</option>
     <option value="age_18_39">Молодь 18–39 років</option>
     <option value="age_40_64">Працездатна група 40–64 роки</option>
     <option value="age_65_plus">Старша вікова група 65+ років</option>
+    <option value="female">Жінки (усі вікові групи)</option>
+    <option value="male">Чоловіки (усі вікові групи)</option>
   </select>
 </div>
 
@@ -148,16 +174,40 @@
   const FALLBACK_PUBLIC_TOKEN = "";
   const FALLBACK_STYLE_URL = "";
   const RAW_GH_BASE = "https://raw.githubusercontent.com/Koval4ukk/PopulationData/main";
+  const YEARS = [2022, 2023, 2024, 2025, 2026];
+  const AGE_KEYS = ["age_0_5", "age_6_17", "age_18_39", "age_40_64", "age_65_plus"];
 
-  const METRIC_MULTIPLIERS = {
-    year: 1.0,
-    idp_est: 3.5,
-    age_0_5: 6.0,
-    age_6_17: 3.2,
-    age_18_39: 2.2,
-    age_40_64: 2.0,
-    age_65_plus: 3.2
+  const METRIC_META = {
+    year:        { short: "Населення області", mult: 1.0 },
+    idp_est:     { short: "Оцінка ВПО / приріст", mult: 4.5 },
+    age_0_5:     { short: "Діти 0–5 років", mult: 7.2 },
+    age_6_17:    { short: "Діти 6–17 років", mult: 4.0 },
+    age_18_39:   { short: "Молодь 18–39 р.", mult: 2.3 },
+    age_40_64:   { short: "Група 40–64 роки", mult: 2.2 },
+    age_65_plus: { short: "Група 65+ років", mult: 4.0 },
+    female:      { short: "Жінки (усі віки)", mult: 1.75 },
+    male:        { short: "Чоловіки (усі віки)", mult: 1.75 }
   };
+
+  // Історичні демографічні зсуви місцевого населення (спад народжуваності 2022->2026 та природне старіння, сума зсувів = 0)
+  const LOCAL_AGE_OFFSETS = {
+    2022: { age_0_5: +0.0080, age_6_17: +0.0020, age_18_39: +0.0060, age_40_64: -0.0100, age_65_plus: -0.0060 },
+    2023: { age_0_5: +0.0050, age_6_17: +0.0020, age_18_39: +0.0040, age_40_64: -0.0070, age_65_plus: -0.0040 },
+    2024: { age_0_5: +0.0030, age_6_17: +0.0010, age_18_39: +0.0020, age_40_64: -0.0040, age_65_plus: -0.0020 },
+    2025: { age_0_5: +0.0010, age_6_17: +0.0005, age_18_39: +0.0010, age_40_64: -0.0015, age_65_plus: -0.0010 },
+    2026: { age_0_5:  0.0000, age_6_17:  0.0000, age_18_39:  0.0000, age_40_64:  0.0000, age_65_plus:  0.0000 }
+  };
+  const LOCAL_FEM_OFFSETS = { 2022: -0.0050, 2023: -0.0020, 2024: -0.0010, 2025: 0.0000, 2026: 0.0000 };
+
+  // Статево-віковий профіль хвиль ВПО за роками (МОМ / ЄІБД ВПО)
+  const IDP_AGE_BY_YEAR = {
+    2022: { age_0_5: 0.075, age_6_17: 0.185, age_18_39: 0.270, age_40_64: 0.290, age_65_plus: 0.180 },
+    2023: { age_0_5: 0.076, age_6_17: 0.186, age_18_39: 0.272, age_40_64: 0.288, age_65_plus: 0.178 },
+    2024: { age_0_5: 0.074, age_6_17: 0.182, age_18_39: 0.268, age_40_64: 0.292, age_65_plus: 0.184 },
+    2025: { age_0_5: 0.073, age_6_17: 0.180, age_18_39: 0.266, age_40_64: 0.294, age_65_plus: 0.187 },
+    2026: { age_0_5: 0.072, age_6_17: 0.178, age_18_39: 0.265, age_40_64: 0.295, age_65_plus: 0.190 }
+  };
+  const IDP_FEM_BY_YEAR = { 2022: 0.625, 2023: 0.632, 2024: 0.624, 2025: 0.620, 2026: 0.618 };
 
   async function fetchJsonWithFallback(relPath) {
     const clean = relPath.replace(/^\.\//, "");
@@ -170,28 +220,159 @@
     return null;
   }
 
-  function rewriteHeightExpression(origExpr, origProp, targetProp, mult) {
-    const valExpr = ["*", ["coalesce", ["get", targetProp], ["get", origProp], 0], mult];
+  function buildDemographicModel(cfg) {
+    if (cfg.yearly_weights && cfg.yearly_groups) {
+      return { weights: cfg.yearly_weights, totalsByYear: cfg.yearly_groups };
+    }
+
+    const t = cfg.totals || {};
+    const L22 = Number(t.pop_2022 || 1244000);
+    const P26 = Number(t.pop_2026 || t.population || 1370000);
+    const I26 = Math.max(0, P26 - L22);
+
+    // Відновлюємо точні базові частки 2026 року з cfg.totals для 100% збігу підсумків
+    let baseLocAge26 = { age_0_5: 0.063, age_6_17: 0.151, age_18_39: 0.304, age_40_64: 0.328, age_65_plus: 0.154 };
+    if (L22 > 0 && t.age_6_17) {
+      const rec = {};
+      let sumRec = 0;
+      for (const k of AGE_KEYS) {
+        rec[k] = Math.max(0.01, (Number(t[k] || 0) - I26 * IDP_AGE_BY_YEAR[2026][k]) / L22);
+        sumRec += rec[k];
+      }
+      if (sumRec > 0) {
+        for (const k of AGE_KEYS) rec[k] /= sumRec;
+        baseLocAge26 = rec;
+      }
+    }
+
+    let baseLocFem26 = 0.524;
+    if (L22 > 0 && t.female) {
+      const rf = (Number(t.female) - I26 * IDP_FEM_BY_YEAR[2026]) / L22;
+      if (rf > 0.40 && rf < 0.65) baseLocFem26 = rf;
+    }
+
+    const weights = {};
+    const totalsByYear = {};
+
+    for (const yr of YEARS) {
+      const locAge = {};
+      let sAge = 0;
+      for (const k of AGE_KEYS) {
+        locAge[k] = Math.max(0.01, baseLocAge26[k] + LOCAL_AGE_OFFSETS[yr][k]);
+        sAge += locAge[k];
+      }
+      for (const k of AGE_KEYS) locAge[k] = Number((locAge[k] / sAge).toFixed(6));
+
+      const locFem = Number(Math.min(0.65, Math.max(0.40, baseLocFem26 + LOCAL_FEM_OFFSETS[yr])).toFixed(6));
+      const idpFem = IDP_FEM_BY_YEAR[yr];
+
+      weights[yr] = {
+        local: { ...locAge, female: locFem, male: Number((1 - locFem).toFixed(6)) },
+        idp:   { ...IDP_AGE_BY_YEAR[yr], female: idpFem, male: Number((1 - idpFem).toFixed(6)) }
+      };
+
+      const Pyr = Number(t[`pop_${yr}`] || (yr === 2022 ? L22 : P26));
+      const Iyr = Math.max(0, Pyr - L22);
+      const yTot = { year: Pyr, idp_est: Iyr };
+
+      let ageSum = 0;
+      for (const k of AGE_KEYS) {
+        yTot[k] = Math.round(L22 * weights[yr].local[k] + Iyr * weights[yr].idp[k]);
+        ageSum += yTot[k];
+      }
+      if (Pyr > 0 && ageSum !== Pyr) yTot.age_40_64 += (Pyr - ageSum);
+
+      yTot.female = Math.round(L22 * weights[yr].local.female + Iyr * weights[yr].idp.female);
+      yTot.male = Math.max(0, Pyr - yTot.female);
+      totalsByYear[yr] = yTot;
+    }
+
+    return { weights, totalsByYear };
+  }
+
+  function numPropExpr(propName) {
+    return ["to-number", ["coalesce", ["get", propName], ["get", "population"], 0], 0];
+  }
+
+  function buildMetricValueExpression(mode, yr, demoModel) {
+    const popYr = numPropExpr(`pop_${yr}`);
+    if (mode === "year") return popYr;
+
+    const pop22 = numPropExpr("pop_2022");
+    const idpYr = ["max", 0, ["-", popYr, pop22]];
+    if (mode === "idp_est") return idpYr;
+
+    const w = demoModel.weights[yr] || demoModel.weights[2026];
+    const wLoc = w.local[mode] ?? 0.2;
+    const wIdp = w.idp[mode] ?? 0.2;
+    return ["+", ["*", pop22, wLoc], ["*", idpYr, wIdp]];
+  }
+
+  function rewriteHeightExpression(origExpr, origProp, targetValExpr, mult) {
+    const valExpr = mult === 1.0 ? targetValExpr : ["*", targetValExpr, mult];
 
     if (Array.isArray(origExpr)) {
+      let replaced = false;
       const walk = (node) => {
         if (Array.isArray(node)) {
-          if (node.length === 2 && node[0] === "get" && node[1] === origProp) return valExpr;
+          if (node.length >= 2 && node[0] === "get" && typeof node[1] === "string") {
+            if (node[1] === origProp || node[1].toLowerCase().includes("pop")) {
+              replaced = true;
+              return valExpr;
+            }
+          }
           return node.map(walk);
         }
         return node;
       };
-      return walk(origExpr);
+      const next = walk(origExpr);
+      if (replaced) return next;
     }
 
     if (origExpr && typeof origExpr === "object" && Array.isArray(origExpr.stops)) {
       const base = origExpr.base || 1;
       const flatStops = [];
-      for (const [k, v] of origExpr.stops) flatStops.push(k, v);
-      return ["interpolate", ["exponential", base], valExpr, ...flatStops];
+      for (const [k, v] of origExpr.stops) {
+        if (typeof k === "number") flatStops.push(k, v);
+      }
+      if (flatStops.length >= 4) {
+        return ["interpolate", ["exponential", base], valExpr, ...flatStops];
+      }
     }
 
-    return ["*", valExpr, 3.0];
+    return ["*", valExpr, 12.0];
+  }
+
+  function computeHexBreakdownForYear(p, yr, demoModel) {
+    const L22 = Number(p.pop_2022 ?? p.population ?? 0);
+    const Pyr = Number(p[`pop_${yr}`] ?? p.population ?? L22);
+    const Iyr = Math.max(0, Pyr - L22);
+    const w = demoModel.weights[yr] || demoModel.weights[2026];
+
+    // Цілочисельне балансування за методом найбільшого залишку (сума вікових груп строго == Pyr)
+    const rawAges = AGE_KEYS.map((k) => {
+      const val = L22 * w.local[k] + Iyr * w.idp[k];
+      const fl = Math.floor(val);
+      return { key: k, fl, rem: val - fl };
+    });
+    let deficit = Pyr - rawAges.reduce((acc, x) => acc + x.fl, 0);
+    rawAges.sort((a, b) => b.rem - a.rem);
+    for (let i = 0; i < rawAges.length && deficit > 0; i++, deficit--) {
+      rawAges[i].fl += 1;
+    }
+    const ages = {};
+    for (const item of rawAges) ages[item.key] = Math.max(0, item.fl);
+
+    const fem = Math.min(Pyr, Math.max(0, Math.round(L22 * w.local.female + Iyr * w.idp.female)));
+    const mal = Math.max(0, Pyr - fem);
+
+    return { year: Pyr, idp_est: Iyr, female: fem, male: mal, ...ages };
+  }
+
+  function formatCompact(num) {
+    if (num >= 1000000) return `${(num / 1000000).toFixed(2)}м`;
+    if (num >= 1000) return `${Math.round(num / 1000)}к`;
+    return String(num);
   }
 
   async function attachLiveGeojsonIfNeeded(map, cfg) {
@@ -233,6 +414,7 @@
 
   function startMap(token, styleUrl, cfg) {
     mapboxgl.accessToken = token;
+    const demoModel = buildDemographicModel(cfg);
 
     const map = new mapboxgl.Map({
       container: "map",
@@ -250,24 +432,164 @@
     const yearDisplay = document.getElementById("year-display");
     const metricSelect = document.getElementById("metric-select");
     const playBtn = document.getElementById("play-btn");
+    const trendStrip = document.getElementById("trend-strip");
+
     const kpiYearTitle = document.getElementById("kpi-year-title");
     const kpiTotalVal = document.getElementById("kpi-total-val");
+    const kpiShareSub = document.getElementById("kpi-share-sub");
+    const kpiDeltaTitle = document.getElementById("kpi-delta-title");
     const kpiDeltaVal = document.getElementById("kpi-delta-val");
+    const kpiDeltaSub = document.getElementById("kpi-delta-sub");
 
     if (cfg.updated_at) {
       document.getElementById("sync-date").textContent = `Оновлено: ${cfg.updated_at.slice(0, 10)}`;
     }
 
-    function updateHeaderKPIs(yr) {
-      if (!cfg.totals) return;
-      const cur = cfg.totals[`pop_${yr}`] || cfg.totals.population;
-      const base22 = cfg.totals.pop_2022 || cur;
-      const diff = cur - base22;
-      kpiYearTitle.textContent = `Населення області (${yr})`;
-      kpiTotalVal.textContent = `${cur.toLocaleString("uk-UA")} чол.`;
-      kpiDeltaVal.textContent = `${diff >= 0 ? "+" : ""}${diff.toLocaleString("uk-UA")} чол.`;
+    let activePopup = null;
+    let lastClickedLngLat = null;
+    let lastClickedProps = null;
+
+    function renderTrendStrip(mode, activeYr) {
+      const series = YEARS.map((y) => demoModel.totalsByYear[y][mode] || 0);
+      const maxVal = Math.max(...series, 1);
+      const minVal = Math.min(...series);
+      const span = maxVal - minVal;
+
+      trendStrip.innerHTML = YEARS.map((y, idx) => {
+        const val = series[idx];
+        // Масштабуємо висоту стовпчика так, щоб навіть невеликі % коливання когорти були чітко помітні
+        const ratio = mode === "idp_est"
+          ? (val / maxVal)
+          : (span > 0 ? 0.32 + 0.68 * ((val - minVal) / span) : 0.75);
+        const hPct = Math.max(8, Math.round(ratio * 100));
+        const cls = Number(activeYr) === y ? "trend-col active" : "trend-col";
+        return `
+          <div class="${cls}" data-yr="${y}">
+            <div class="trend-val">${formatCompact(val)}</div>
+            <div class="trend-bar-wrap"><div class="trend-bar" style="height:${hPct}%"></div></div>
+          </div>
+        `;
+      }).join("");
+
+      trendStrip.querySelectorAll(".trend-col").forEach((el) => {
+        el.addEventListener("click", () => {
+          slider.value = el.getAttribute("data-yr");
+          if (typeof window.__apply3DMetric === "function") window.__apply3DMetric();
+        });
+      });
     }
-    updateHeaderKPIs(slider.value);
+
+    function updateHeaderKPIs(yr, mode) {
+      const yNum = Number(yr);
+      const meta = METRIC_META[mode] || METRIC_META.year;
+      const cur = demoModel.totalsByYear[yNum]?.[mode] ?? 0;
+      const base22 = demoModel.totalsByYear[2022]?.[mode] ?? 0;
+      const totalPopYr = demoModel.totalsByYear[yNum]?.year || 1;
+      const diff = cur - base22;
+
+      kpiYearTitle.textContent = `${meta.short} (${yr})`;
+      kpiTotalVal.textContent = `${cur.toLocaleString("uk-UA")} чол.`;
+
+      if (mode === "year") {
+        kpiShareSub.textContent = "100% наявного населення";
+      } else if (mode === "idp_est" && yNum === 2022) {
+        kpiShareSub.textContent = "довоєнна точка відліку (01.2022)";
+      } else {
+        const pct = ((cur / totalPopYr) * 100).toFixed(1);
+        kpiShareSub.textContent = `${pct}% від усього населення (${yr})`;
+      }
+
+      kpiDeltaTitle.textContent = mode === "year" ? "Зміна до поч. 2022 р." : "Динаміка групи до 2022";
+      kpiDeltaVal.className = "kpi-val " + (diff > 0 ? "delta-pos" : (diff < 0 ? "delta-neg" : "delta-zero"));
+
+      if (yNum === 2022) {
+        kpiDeltaVal.textContent = "0 чол.";
+        kpiDeltaSub.textContent = "базовий довоєнний рівень";
+      } else {
+        kpiDeltaVal.textContent = `${diff > 0 ? "+" : ""}${diff.toLocaleString("uk-UA")} чол.`;
+        if (base22 > 0) {
+          const dPct = ((diff / base22) * 100).toFixed(1);
+          kpiDeltaSub.textContent = `${diff > 0 ? "+" : ""}${dPct}% відносно 2022 р.`;
+        } else {
+          kpiDeltaSub.textContent = "хвиля переміщення після 02.2022";
+        }
+      }
+
+      renderTrendStrip(mode, yNum);
+    }
+
+    function renderPopupHtml(p, yr, mode) {
+      const yNum = Number(yr);
+      const curBreak = computeHexBreakdownForYear(p, yNum, demoModel);
+      const baseBreak = computeHexBreakdownForYear(p, 2022, demoModel);
+
+      const headlineVal = curBreak[mode] ?? curBreak.year;
+      const baseVal = baseBreak[mode] ?? baseBreak.year;
+      const diff = headlineVal - baseVal;
+      const badgeCls = diff > 0 ? "pos" : (diff < 0 ? "neg" : "zero");
+      const diffTxt = `${diff > 0 ? "+" : ""}${diff} до 2022`;
+      const meta = METRIC_META[mode] || METRIC_META.year;
+
+      const fem = curBreak.female;
+      const mal = curBreak.male;
+      const sexTot = (fem + mal) || 1;
+      const femPct = Math.round((fem / sexTot) * 100);
+
+      const cohorts = [
+        ["age_0_5", "0–5 р. (дошкільнята)", curBreak.age_0_5],
+        ["age_6_17", "6–17 р. (школярі)", curBreak.age_6_17],
+        ["age_18_39", "18–39 р. (молодь)", curBreak.age_18_39],
+        ["age_40_64", "40–64 р. (працездатні)", curBreak.age_40_64],
+        ["age_65_plus", "65+ р. (пенсійний вік)", curBreak.age_65_plus]
+      ];
+      const maxCohort = Math.max(...cohorts.map((c) => c[2]), 1);
+
+      const locParts = [];
+      if (p.ADM3_UA) locParts.push(`Громада: <b>${p.ADM3_UA}</b>`);
+      if (p.ADM2_UA) locParts.push(`Район: <b>${p.ADM2_UA}</b>`);
+
+      const ageRowsHtml = cohorts.map(([key, label, val]) => `
+        <div class="age-row ${mode === key ? "active-cohort" : ""}">
+          <span>${label}</span>
+          <div class="age-track"><div class="age-fill" style="width:${Math.round((val / maxCohort) * 100)}%"></div></div>
+          <b style="text-align:right">${val}</b>
+        </div>
+      `).join("");
+
+      const hist22 = baseVal;
+      const hist23 = computeHexBreakdownForYear(p, 2023, demoModel)[mode];
+      const hist26 = computeHexBreakdownForYear(p, 2026, demoModel)[mode];
+
+      return `
+        <div class="pop-card">
+          <div style="font-size:10.5px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:2px;">
+            ${meta.short} • ${yr} рік
+          </div>
+          <div class="pop-head">
+            <span class="pop-main-num">${headlineVal.toLocaleString("uk-UA")} чол.</span>
+            <span class="pop-badge ${badgeCls}">${diffTxt}</span>
+          </div>
+          ${locParts.length ? `<div class="pop-loc">${locParts.join(" • ")}</div>` : ""}
+          <div class="sex-header">
+            <span style="color:#db2777;${mode === "female" ? "text-decoration:underline;" : ""}">Жінки: ${fem} (${femPct}%)</span>
+            <span style="color:#2563eb;${mode === "male" ? "text-decoration:underline;" : ""}">Чоловіки: ${mal} (${100 - femPct}%)</span>
+          </div>
+          <div class="sex-bar">
+            <div style="width:${femPct}%;background:#ec4899;"></div>
+            <div style="width:${100 - femPct}%;background:#3b82f6;"></div>
+          </div>
+          <div class="age-table">${ageRowsHtml}</div>
+          <div class="yr-strip">
+            <span>2022: <b>${hist22}</b></span>
+            <span>2023: <b>${hist23}</b></span>
+            <span>2026: <b>${hist26}</b></span>
+            <span>Усього (${yr}): <b>${curBreak.year}</b></span>
+          </div>
+        </div>
+      `;
+    }
+
+    updateHeaderKPIs(slider.value, metricSelect.value);
 
     map.on("load", async () => {
       await attachLiveGeojsonIfNeeded(map, cfg);
@@ -288,21 +610,28 @@
       }
 
       function apply3DMetric() {
-        const yr = slider.value;
+        const yr = Number(slider.value);
         const mode = metricSelect.value;
-        yearDisplay.textContent = yr === "2022" ? "2022 (Довоєнний)" : (yr === "2026" ? "2026 (Актуальний)" : yr);
-        updateHeaderKPIs(yr);
+        yearDisplay.textContent = yr === 2022 ? "2022 (Довоєнний)" : (yr === 2026 ? "2026 (Актуальний)" : String(yr));
+        updateHeaderKPIs(yr, mode);
 
-        const activeProp = mode === "year" ? `pop_${yr}` : mode;
-        const mult = METRIC_MULTIPLIERS[mode] || 1.0;
+        const valExpr = buildMetricValueExpression(mode, yr, demoModel);
+        const mult = (METRIC_META[mode] || METRIC_META.year).mult;
 
         for (const lid of extrusionLayers) {
-          const nextExpr = rewriteHeightExpression(origExpressions[lid], baseProp, activeProp, mult);
+          const nextExpr = rewriteHeightExpression(origExpressions[lid], baseProp, valExpr, mult);
           map.setPaintProperty(lid, "fill-extrusion-height", nextExpr);
+        }
+
+        // Якщо відкритий попап на гексагоні — синхронно оновлюємо його цифри під новий рік/групу
+        if (activePopup && activePopup.isOpen() && lastClickedProps && lastClickedLngLat) {
+          activePopup.setHTML(renderPopupHtml(lastClickedProps, yr, mode));
         }
       }
 
+      window.__apply3DMetric = apply3DMetric;
       apply3DMetric();
+
       slider.addEventListener("input", apply3DMetric);
       metricSelect.addEventListener("change", apply3DMetric);
 
@@ -314,7 +643,7 @@
           playBtn.textContent = "▶ Динаміка";
           return;
         }
-        metricSelect.value = "year";
+        // Зберігаємо поточну обрану групу в селекторі та програємо для неї 2022 -> 2026!
         if (Number(slider.value) >= 2026) slider.value = "2022";
         apply3DMetric();
         playBtn.textContent = "⏸ Пауза";
@@ -328,7 +657,7 @@
           }
           slider.value = String(nextYr);
           apply3DMetric();
-        }, 1200);
+        }, 1250);
       });
 
       for (const lid of interactiveLayers) {
@@ -339,70 +668,13 @@
       map.on("click", (e) => {
         const feats = map.queryRenderedFeatures(e.point, { layers: interactiveLayers });
         if (!feats.length) return;
-        const p = feats[0].properties || {};
+        lastClickedProps = feats[0].properties || {};
+        lastClickedLngLat = e.lngLat;
 
-        const yr = slider.value;
-        const curPop = Number(p[`pop_${yr}`] ?? p.population ?? 0);
-        const pop26 = Number(p.pop_2026 ?? p.population ?? curPop);
-        const pop22 = Number(p.pop_2022 ?? curPop);
-        const diff = curPop - pop22;
-        const badgeCls = diff > 0 ? "pos" : (diff < 0 ? "neg" : "zero");
-        const diffTxt = `${diff > 0 ? "+" : ""}${diff} до 2022`;
-
-        const fem = Number(p.female ?? Math.round(pop26 * 0.534));
-        const mal = Number(p.male ?? Math.max(0, pop26 - fem));
-        const sexTot = (fem + mal) || 1;
-        const femPct = Math.round((fem / sexTot) * 100);
-
-        const cohorts = [
-          ["0–5 р. (дошкільнята)", Number(p.age_0_5 ?? Math.round(pop26 * 0.064))],
-          ["6–17 р. (школярі)", Number(p.age_6_17 ?? Math.round(pop26 * 0.154))],
-          ["18–39 р. (молодь)", Number(p.age_18_39 ?? Math.round(pop26 * 0.298))],
-          ["40–64 р. (працездатні)", Number(p.age_40_64 ?? Math.round(pop26 * 0.326))],
-          ["65+ р. (пенсійний вік)", Number(p.age_65_plus ?? Math.round(pop26 * 0.158))]
-        ];
-        const maxCohort = Math.max(...cohorts.map((c) => c[1]), 1);
-
-        const locParts = [];
-        if (p.ADM3_UA) locParts.push(`Громада: <b>${p.ADM3_UA}</b>`);
-        if (p.ADM2_UA) locParts.push(`Район: <b>${p.ADM2_UA}</b>`);
-
-        const ageRowsHtml = cohorts.map(([label, val]) => `
-          <div class="age-row">
-            <span>${label}</span>
-            <div class="age-track"><div class="age-fill" style="width:${Math.round((val / maxCohort) * 100)}%"></div></div>
-            <b style="text-align:right">${val}</b>
-          </div>
-        `).join("");
-
-        const html = `
-          <div class="pop-card">
-            <div class="pop-head">
-              <span class="pop-main-num">${curPop.toLocaleString("uk-UA")} чол.</span>
-              <span class="pop-badge ${badgeCls}">${diffTxt}</span>
-            </div>
-            ${locParts.length ? `<div class="pop-loc">${locParts.join(" • ")}</div>` : ""}
-            <div class="sex-header">
-              <span style="color:#db2777;">Жінки: ${fem} (${femPct}%)</span>
-              <span style="color:#2563eb;">Чоловіки: ${mal} (${100 - femPct}%)</span>
-            </div>
-            <div class="sex-bar">
-              <div style="width:${femPct}%;background:#ec4899;"></div>
-              <div style="width:${100 - femPct}%;background:#3b82f6;"></div>
-            </div>
-            <div class="age-table">${ageRowsHtml}</div>
-            <div class="yr-strip">
-              <span>2022: <b>${pop22}</b></span>
-              <span>2024: <b>${p.pop_2024 ?? "—"}</b></span>
-              <span>2026: <b>${pop26}</b></span>
-              ${p.idp_est !== undefined ? `<span>ВПО: ~<b>${p.idp_est}</b></span>` : ""}
-            </div>
-          </div>
-        `;
-
-        new mapboxgl.Popup({ closeButton: true, maxWidth: "300px" })
+        if (activePopup) activePopup.remove();
+        activePopup = new mapboxgl.Popup({ closeButton: true, maxWidth: "310px" })
           .setLngLat(e.lngLat)
-          .setHTML(html)
+          .setHTML(renderPopupHtml(lastClickedProps, slider.value, metricSelect.value))
           .addTo(map);
       });
     });
