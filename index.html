@@ -59,17 +59,48 @@
 
     /* ================= ОСНОВНА ПАНЕЛЬ КЕРУВАННЯ ОБЛАСТЮ (ЛІВИЙ НИЖНІЙ КУТ) ================= */
     #control-panel {
-      position: absolute; bottom: 24px; left: 20px; z-index: 10;
-      width: 360px; max-width: calc(100vw - 40px);
-      padding: 15px 17px; border-radius: 14px;
-      background: rgba(11, 19, 26, 0.90); backdrop-filter: blur(10px);
+      position: absolute; bottom: 20px; left: 20px; z-index: 10;
+      width: 374px; max-width: calc(100vw - 40px);
+      padding: 14px 16px; border-radius: 14px;
+      background: rgba(11, 19, 26, 0.92); backdrop-filter: blur(11px);
       border: 1px solid rgba(138, 212, 228, 0.26); color: #e2f1f5;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.60);
     }
-    .panel-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 11px; gap: 10px; }
+    .panel-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 9px; gap: 10px; }
     .panel-title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .panel-title { font-size: 14px; font-weight: 700; color: #9be2f2; letter-spacing: 0.2px; line-height: 1.25; }
-    .sync-tag { font-size: 10.5px; color: #94a3b8; }
+    .sync-tag { font-size: 10.3px; color: #94a3b8; }
+
+    /* Перемикач методології: Реальний демографічний баланс ОВА vs Гуманітарна оцінка ООН */
+    .method-switch-wrap {
+      background: rgba(15, 23, 42, 0.82); border: 1px solid rgba(148, 163, 184, 0.20);
+      border-radius: 9px; padding: 3px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+      margin-bottom: 6px;
+    }
+    .method-btn {
+      padding: 5px 7px; border-radius: 6px; border: 1px solid transparent;
+      background: transparent; color: #94a3b8; font-size: 11px; font-weight: 600;
+      cursor: pointer; text-align: center; transition: all 0.16s ease; white-space: nowrap;
+    }
+    .method-btn:hover { color: #e2f1f5; }
+    .method-btn.active[data-method="balance"] {
+      background: rgba(20, 184, 166, 0.20); color: #5eead4;
+      border-color: rgba(45, 212, 191, 0.48); box-shadow: 0 2px 8px rgba(0,0,0,0.28);
+    }
+    .method-btn.active[data-method="un_hapi"] {
+      background: rgba(56, 189, 248, 0.18); color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.45); box-shadow: 0 2px 8px rgba(0,0,0,0.28);
+    }
+
+    .balance-strip {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
+      font-size: 10.3px; color: #cbd5e1; padding: 5px 8px; border-radius: 7px;
+      background: rgba(22, 34, 47, 0.60); border: 1px solid rgba(148, 163, 184, 0.14);
+      margin-bottom: 9px; font-variant-numeric: tabular-nums;
+    }
+    .c-loss { color: #fb923c; font-weight: 600; }
+    .c-gain { color: #38bdf8; font-weight: 600; }
+    .c-muted { color: #94a3b8; }
 
     /* Інфокнопка методології та API */
     #info-btn {
@@ -88,19 +119,23 @@
       background: rgba(125, 211, 252, 0.22); font-size: 10.5px; font-weight: 800; line-height: 1;
     }
 
-    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .kpi-box { background: rgba(30, 41, 59, 0.68); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 8px; padding: 7px 10px; }
-    .kpi-label { font-size: 10.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .kpi-val { font-size: 15px; font-weight: 700; color: #f8fafc; margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .kpi-sub { font-size: 10px; color: #94a3b8; margin-top: 1px; }
-    .kpi-val.delta-pos { color: #4ade80; }
-    .kpi-val.delta-neg { color: #f87171; }
+    /* KPI картки — нейтральна аналітична палітра (бірюзовий + / бурштиновий −) */
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 9px; }
+    .kpi-box { background: rgba(30, 41, 59, 0.68); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 8px; padding: 7px 10px; min-width: 0; }
+    .kpi-label { font-size: 10.3px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-val { font-size: 14.8px; font-weight: 700; color: #f8fafc; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .kpi-sub { font-size: 9.8px; color: #94a3b8; margin-top: 2px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+    .kpi-val.delta-pos { color: #38bdf8; }
+    .kpi-val.delta-neg { color: #fb923c; }
     .kpi-val.delta-zero { color: #cbd5e1; }
+    .yoy-up { color: #38bdf8; font-weight: 600; }
+    .yoy-down { color: #fb923c; font-weight: 600; }
+    .yoy-flat { color: #94a3b8; }
 
     /* Міні-гістограма динаміки обраної групи за 2022–2026 рр. */
     .trend-strip {
       display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; align-items: end;
-      height: 44px; padding: 6px 8px 4px; margin-bottom: 10px;
+      height: 43px; padding: 6px 8px 4px; margin-bottom: 9px;
       background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.14); border-radius: 8px;
     }
     .trend-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; cursor: pointer; }
@@ -110,28 +145,28 @@
     .trend-val { font-size: 9.5px; color: #94a3b8; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
     .trend-col.active .trend-val { color: #fbbf24; font-weight: 700; }
 
-    .slider-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 12.5px; }
+    .slider-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; font-size: 12.2px; }
     #play-btn {
       background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 6px; padding: 3px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+      border-radius: 6px; padding: 3px 10px; font-size: 11.3px; font-weight: 600; cursor: pointer;
     }
     #play-btn:hover { background: rgba(245, 158, 11, 0.28); }
-    #year-slider { width: 100%; accent-color: #f59e0b; cursor: pointer; margin: 4px 0; }
-    .year-ticks { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; margin-bottom: 10px; }
+    #year-slider { width: 100%; accent-color: #f59e0b; cursor: pointer; margin: 3px 0; }
+    .year-ticks { display: flex; justify-content: space-between; font-size: 10.8px; color: #94a3b8; margin-bottom: 9px; }
 
-    .select-label { display: block; font-size: 11.5px; color: #cbd5e1; margin-bottom: 5px; }
+    .select-label { display: block; font-size: 11.2px; color: #cbd5e1; margin-bottom: 4px; }
     #metric-select {
-      width: 100%; padding: 7px 9px; border-radius: 8px;
-      background: #16222f; color: #f1f5f9; border: 1px solid #334155; font-size: 12.5px; outline: none; cursor: pointer;
+      width: 100%; padding: 6.5px 9px; border-radius: 8px;
+      background: #16222f; color: #f1f5f9; border: 1px solid #334155; font-size: 12.2px; outline: none; cursor: pointer;
     }
     #metric-select:focus { border-color: #38bdf8; }
 
     /* ================= ВІКНО СТАТИСТИКИ ТА ДАШБОРДІВ ЛАССО (ПРАВА ПАНЕЛЬ) ================= */
     #lasso-dashboard {
       display: none; position: absolute; top: 18px; right: 54px; z-index: 14;
-      width: 416px; max-width: calc(100vw - 32px); max-height: calc(100vh - 56px);
+      width: 422px; max-width: calc(100vw - 32px); max-height: calc(100vh - 56px);
       flex-direction: column; border-radius: 15px;
-      background: rgba(11, 19, 26, 0.93); backdrop-filter: blur(12px);
+      background: rgba(11, 19, 26, 0.94); backdrop-filter: blur(12px);
       border: 1px solid rgba(138, 212, 228, 0.30); color: #e2f1f5;
       box-shadow: 0 16px 42px rgba(0, 0, 0, 0.68); overflow: hidden;
     }
@@ -158,7 +193,7 @@
     .dash-scroll::-webkit-scrollbar { width: 5px; }
     .dash-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 3px; }
 
-    /* Перемикач точності: Субгексагон vs Цілі H3 */
+    /* Перемикач точності Лассо: Субгексагон vs Цілі H3 */
     .mode-switch-wrap {
       background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.18);
       border-radius: 10px; padding: 4px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
@@ -175,11 +210,22 @@
       border-color: rgba(245, 158, 11, 0.45); box-shadow: 0 2px 8px rgba(0,0,0,0.25);
     }
     .precision-meta {
-      font-size: 10.8px; color: #94a3b8; line-height: 1.4;
-      padding: 6px 9px; border-radius: 8px; margin-bottom: 10px;
+      font-size: 10.6px; color: #94a3b8; line-height: 1.4;
+      padding: 6px 9px; border-radius: 8px; margin-bottom: 8px;
       background: rgba(22, 34, 47, 0.55); border: 1px dashed rgba(148, 163, 184, 0.2);
     }
     .precision-meta b { color: #e2f1f5; }
+
+    /* Декомпозиція демографічного балансу виділеної зони */
+    .zone-balance-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 9px;
+    }
+    .zb-cell {
+      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 7px; padding: 5px 7px; text-align: center;
+    }
+    .zb-lbl { font-size: 9.6px; color: #94a3b8; }
+    .zb-val { font-size: 11.8px; font-weight: 700; margin-top: 1px; font-variant-numeric: tabular-nums; }
 
     /* Картки дашборду */
     .dash-card {
@@ -193,7 +239,6 @@
     }
     .dash-card-hint { font-size: 10px; font-weight: 500; color: #94a3b8; }
 
-    /* Графік динаміки 2022–2026 у дашборді */
     .dash-history-bars {
       display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; align-items: end;
       height: 78px; padding-top: 6px;
@@ -216,11 +261,10 @@
     }
     .dh-col.active .dh-num, .dh-col.active .dh-yr { color: #fbbf24; font-weight: 700; }
 
-    /* Стать і вікові когорти в дашборді (темна тема) */
     .dash-sex-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; margin-bottom: 4px; }
     .dash-sex-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: #0f172a; margin-bottom: 10px; }
     .dash-cohort-row {
-      display: grid; grid-template-columns: 116px 1fr 84px; align-items: center; gap: 7px;
+      display: grid; grid-template-columns: 116px 1fr 86px; align-items: center; gap: 7px;
       font-size: 11.3px; padding: 3px 5px; border-radius: 6px; margin-bottom: 3px; cursor: pointer;
       transition: background 0.15s ease;
     }
@@ -232,7 +276,6 @@
     .dash-cohort-val { text-align: right; font-variant-numeric: tabular-nums; color: #f1f5f9; }
     .dash-cohort-pct { color: #94a3b8; font-size: 10px; font-weight: 500; }
 
-    /* ТОП територіальних громад вибірки */
     .gromada-row { margin-bottom: 6px; }
     .gromada-row:last-child { margin-bottom: 0; }
     .gromada-top { display: flex; justify-content: space-between; font-size: 11.3px; margin-bottom: 2px; gap: 8px; }
@@ -263,14 +306,14 @@
       font-size: 11px; color: rgba(226, 232, 240, 0.85); pointer-events: none;
     }
 
-    /* ================= КОМПАКТНЕ ІНФОВІКНО: API, ДЖЕРЕЛА ТА АЛГОРИТМ ================= */
+    /* ================= КОМПАКТНЕ ІНФОВІКНО: МЕТОДОЛОГІЇ, ДЖЕРЕЛА ТА АЛГОРИТМ ================= */
     #info-modal {
       display: none; position: fixed; inset: 0; z-index: 95;
       background: rgba(5, 10, 15, 0.78); backdrop-filter: blur(6px);
       align-items: center; justify-content: center; padding: 18px;
     }
     .info-dialog {
-      position: relative; width: 100%; max-width: 540px; max-height: 86vh; overflow-y: auto;
+      position: relative; width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto;
       padding: 20px 22px; border-radius: 16px;
       background: rgba(13, 22, 31, 0.96); color: #e2f1f5;
       border: 1px solid rgba(125, 211, 252, 0.32);
@@ -300,12 +343,12 @@
     .pill-src { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
     .pill-alg { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.38); }
 
-    .info-text { font-size: 12.2px; color: #cbd5e1; line-height: 1.48; margin: 0; }
-    .info-list { margin: 5px 0 0; padding-left: 16px; font-size: 12px; color: #cbd5e1; line-height: 1.48; }
+    .info-text { font-size: 12px; color: #cbd5e1; line-height: 1.48; margin: 0; }
+    .info-list { margin: 5px 0 0; padding-left: 16px; font-size: 11.9px; color: #cbd5e1; line-height: 1.48; }
     .info-list li { margin-bottom: 4px; }
     .info-list li:last-child { margin-bottom: 0; }
     .info-list b, .info-text b { color: #f1f5f9; }
-    .info-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; color: #9be2f2; background: rgba(15, 23, 42, 0.8); padding: 1px 5px; border-radius: 4px; }
+    .info-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10.8px; color: #9be2f2; background: rgba(15, 23, 42, 0.8); padding: 1px 5px; border-radius: 4px; }
 
     .info-footer {
       display: flex; justify-content: space-between; align-items: center; gap: 12px;
@@ -320,14 +363,18 @@
 
     /* Спливаюча картка одиночного гексагона */
     .mapboxgl-popup-content { padding: 13px 15px !important; border-radius: 11px !important; box-shadow: 0 10px 25px rgba(0,0,0,0.38) !important; }
-    .pop-card { font-family: system-ui, sans-serif; min-width: 255px; color: #0f172a; }
-    .pop-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 7px; }
+    .pop-card { font-family: system-ui, sans-serif; min-width: 262px; color: #0f172a; }
+    .pop-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 6px; }
     .pop-main-num { font-size: 17px; font-weight: 800; color: #0f172a; }
     .pop-badge { padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 700; white-space: nowrap; }
-    .pop-badge.pos { background: #dcfce7; color: #166534; }
+    .pop-badge.pos { background: #e0f2fe; color: #0369a1; }
     .pop-badge.zero { background: #f1f5f9; color: #475569; }
-    .pop-badge.neg { background: #fee2e2; color: #991b1b; }
-    .pop-loc { font-size: 11.5px; color: #475569; margin-bottom: 8px; line-height: 1.35; }
+    .pop-badge.neg { background: #ffedd5; color: #c2410c; }
+    .pop-loc { font-size: 11.4px; color: #475569; margin-bottom: 6px; line-height: 1.35; }
+    .pop-decomp {
+      display: flex; justify-content: space-between; font-size: 10.8px; background: #f8fafc;
+      border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 7px; margin-bottom: 7px; color: #334155;
+    }
     .sex-header { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; }
     .sex-bar { display: flex; height: 7px; border-radius: 4px; overflow: hidden; margin: 4px 0 9px; background: #e2e8f0; }
     .age-table { border-top: 1px solid #f1f5f9; padding-top: 6px; }
@@ -383,22 +430,34 @@
   <div class="panel-header">
     <div class="panel-title-wrap">
       <span class="panel-title">Моніторинг населення Закарпаття</span>
-      <span class="sync-tag" id="sync-date">HDX HAPI • OSINT</span>
+      <span class="sync-tag" id="sync-date">Демографічний баланс • HDX HAPI</span>
     </div>
-    <button id="info-btn" type="button" title="Джерела даних, API-інтеграція та алгоритм розрахунку">
+    <button id="info-btn" type="button" title="Порівняння методологій, джерела даних та алгоритм розрахунку">
       <span class="info-icon">i</span> Інфо
     </button>
   </div>
+
+  <!-- Перемикач методології розрахунку -->
+  <div class="method-switch-wrap" id="method-switch">
+    <button class="method-btn active" type="button" data-method="balance" title="Повний демографічний баланс для управлінських рішень ОВА: враховує закордонний відтік, природне скорочення та концентрацію ВПО у містах і курортах">
+      ⚖️ Реальний баланс (ОВА)
+    </button>
+    <button class="method-btn" type="button" data-method="un_hapi" title="Довідкова гуманітарна формула ООН (HDX HAPI): Довоєнний реєстр 2022 + зареєстровані ВПО без вирахування міграційного відтоку місцевих">
+      🌐 Оцінка ООН (HAPI)
+    </button>
+  </div>
+
+  <div class="balance-strip" id="oblast-balance-strip">—</div>
 
   <div class="kpi-grid">
     <div class="kpi-box">
       <div class="kpi-label" id="kpi-year-title">Населення області (2026)</div>
       <div class="kpi-val" id="kpi-total-val">—</div>
-      <div class="kpi-sub" id="kpi-share-sub">100% наявного населення</div>
+      <div class="kpi-sub" id="kpi-share-sub">наявне населення</div>
     </div>
     <div class="kpi-box">
-      <div class="kpi-label" id="kpi-delta-title">Зміна до поч. 2022 р.</div>
-      <div class="kpi-val delta-pos" id="kpi-delta-val">—</div>
+      <div class="kpi-label" id="kpi-delta-title">До 01.2022 та тренд року</div>
+      <div class="kpi-val delta-zero" id="kpi-delta-val">—</div>
       <div class="kpi-sub" id="kpi-delta-sub">відносно довоєнної бази</div>
     </div>
   </div>
@@ -414,10 +473,11 @@
     <span>2022</span><span>2023</span><span>2024</span><span>2025</span><span>2026</span>
   </div>
 
-  <label class="select-label" for="metric-select">Висота 3D-стовпчиків та динаміка по групі:</label>
+  <label class="select-label" for="metric-select">Висота 3D-стовпчиків та аналітичний зріз:</label>
   <select id="metric-select">
     <option value="year">Усе наявне населення</option>
-    <option value="idp_est">Приріст населення / оцінка ВПО</option>
+    <option value="idp_est">Осілі ВПО (фактичне розселення)</option>
+    <option value="local_loss">Відтік та природне скорочення місцевих</option>
     <option value="age_0_5">Діти 0–5 років (дошкільна мережа)</option>
     <option value="age_6_17">Діти 6–17 років (школи та укриття)</option>
     <option value="age_18_39">Молодь 18–39 років</option>
@@ -433,7 +493,7 @@
   <div class="dash-header">
     <div>
       <h3 class="dash-title"><span class="dash-dot"></span> Аналітика виділеної зони</h3>
-      <div class="dash-sub" id="dash-subtitle">Контур лассо • Синхронізовано з повзунком року</div>
+      <div class="dash-sub" id="dash-subtitle">Реальний баланс ОВА • Синхронізовано з роком</div>
     </div>
     <div class="dash-head-actions">
       <button id="dash-minimize-btn" class="dash-icon-btn" type="button" title="Згорнути панель (виділення на мапі збережеться)">—</button>
@@ -442,7 +502,7 @@
   </div>
 
   <div class="dash-scroll">
-    <!-- Перемикач методу розрахунку: Дрібніше гексагона vs Цілі H3 -->
+    <!-- Перемикач методу розрахунку Лассо: Дрібніше гексагона vs Цілі H3 -->
     <div class="mode-switch-wrap">
       <button class="mode-btn active" type="button" data-lmode="subhex">
         🎯 Дрібніше H3 (Будівлі + Площа)
@@ -453,6 +513,22 @@
     </div>
     <div class="precision-meta" id="dash-precision-meta">—</div>
 
+    <!-- Декомпозиція демографічного балансу виділеного контуру -->
+    <div class="zone-balance-grid">
+      <div class="zb-cell">
+        <div class="zb-lbl">База 01.2022</div>
+        <div class="zb-val" id="dzb-base">—</div>
+      </div>
+      <div class="zb-cell">
+        <div class="zb-lbl">Відтік + природн.</div>
+        <div class="zb-val c-loss" id="dzb-loss">—</div>
+      </div>
+      <div class="zb-cell">
+        <div class="zb-lbl">Осілі ВПО</div>
+        <div class="zb-val c-gain" id="dzb-idp">—</div>
+      </div>
+    </div>
+
     <!-- 4 KPI картки виділеної території -->
     <div class="kpi-grid">
       <div class="kpi-box">
@@ -461,8 +537,8 @@
         <div class="kpi-sub" id="dkpi-main-sub">—</div>
       </div>
       <div class="kpi-box">
-        <div class="kpi-label" id="dkpi-delta-title">Динаміка до 01.2022</div>
-        <div class="kpi-val delta-pos" id="dkpi-delta-val">—</div>
+        <div class="kpi-label" id="dkpi-delta-title">До 01.2022 та тренд</div>
+        <div class="kpi-val delta-zero" id="dkpi-delta-val">—</div>
         <div class="kpi-sub" id="dkpi-delta-sub">—</div>
       </div>
       <div class="kpi-box">
@@ -516,52 +592,51 @@
 
 <div class="ova-credit">Розробка Закарпатської ОВА (С)</div>
 
-<!-- Компактне модальне вікно методології, API та джерел даних -->
+<!-- Модальне вікно методології, API та джерел даних -->
 <div id="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
   <div class="info-dialog">
     <div class="info-top">
       <div>
-        <h3 class="info-title" id="info-modal-title">Методологія та API-моніторинг</h3>
-        <div class="info-subtitle">Як формується й оновлюється 3D-модель населення Закарпаття</div>
+        <h3 class="info-title" id="info-modal-title">Демографічний баланс та API-моніторинг</h3>
+        <div class="info-subtitle">Дві методології оцінки населення Закарпаття для управлінських рішень та донорів</div>
       </div>
       <button class="info-close-x" id="info-close-x" type="button" aria-label="Закрити">✕</button>
     </div>
 
     <div class="info-section">
       <div class="info-sec-head">
-        <span class="info-pill pill-api">API</span> Автоматична інтеграція даних
+        <span class="info-pill pill-api">Режими</span> Перемикач методології: Баланс ОВА vs ООН HAPI
       </div>
-      <p class="info-text">
-        Хмарний пайплайн (<b>GitHub Actions + Python</b>) щотижня опитує відкритий гуманітарний REST API ООН <span class="info-code">HDX HAPI v2</span>. Без ручного втручання скрипт завантажує свіжі зрізи населення та ВПО, перераховує всі <b>7 376</b> населених гексагонів області й автоматично оновлює геошари мапи Mapbox та історичний архів.
-      </p>
+      <ul class="info-list">
+        <li><b>⚖️ Реальний баланс (ОВА — основний режим):</b> визначає <b>фактично наявне цивільне населення</b> у домогосподарствах (<span class="info-code">База 01.2022 − Закордонний відтік − Природне скорочення + Концентровані ВПО</span>). Відображає реальне перевантаження міст і курортів при скороченні населення сільських прикордонних ТГ. Дотримується вимог OPSEC (використовуються виключно відкриті демографічні параметри).</li>
+        <li><b>🌐 Оцінка ООН (HDX HAPI — довідковий режим):</b> міжнародна гуманітарна формула <span class="info-code">Статична база 2022 + ВПО</span> (без вирахування виїзду місцевих мешканців за кордон) — збережена для узгодженості заявок перед агенціями ООН (UNHCR, IOM, UNICEF).</li>
+      </ul>
     </div>
 
     <div class="info-section">
       <div class="info-sec-head">
-        <span class="info-pill pill-src">Джерела</span> Верифікована база розрахунку
+        <span class="info-pill pill-src">Джерела</span> Верифікована база та щотижневий API
       </div>
       <ul class="info-list">
-        <li><b>HDX HAPI v2 (UNFPA та IOM DTM):</b> базові демографічні оцінки ООН і раунди моніторингу чисельності ВПО за 2022–2026 роки.</li>
-        <li><b>Kontur Population &amp; OpenStreetMap:</b> просторова сітка гексагонів <b>Uber H3 r8</b> (діаметр комірки ~400 м), зважена за щільністю житлової забудови.</li>
-        <li><b>COD-AB Ukraine:</b> офіційні цифрові межі 6 районів та 64 територіальних громад Закарпатської області.</li>
-        <li><b>OSINT-калібрування (НСЗУ ЕСОЗ / Мінсоцполітики):</b> статево-вікові пропорції місцевих мешканців і демографічний профіль переселенців.</li>
+        <li><b>HDX HAPI v2 (UNFPA та IOM DTM):</b> автоматичний щотижневий імпорт раундів чисельності ВПО та базової демографії через хмарний пайплайн <b>GitHub Actions + Python</b>.</li>
+        <li><b>Eurostat &amp; Мін'юст / Держстат:</b> калібрування коефіцієнтів закордонного тимчасового захисту українців у ЄС, прикордонної мобільності та природного руху (народжуваність і смертність 2022–2026 рр.).</li>
+        <li><b>Kontur Population (Uber H3 r8) &amp; COD-AB Ukraine:</b> <b>7 376</b> населених гексагонів (~400 м) за щільністю забудови OSM у офіційних межах 6 районів і 64 громад.</li>
       </ul>
     </div>
 
     <div class="info-section" style="margin-bottom:0;">
       <div class="info-sec-head">
-        <span class="info-pill pill-alg">Точність</span> Алгоритм Dasymetric Re-weighting та Лассо
+        <span class="info-pill pill-alg">Точність</span> Просторова концентрація ВПО та Субгексагонне Лассо
       </div>
       <ul class="info-list">
-        <li><b>Дазиметричне перезважування:</b> населення району/громади розподіляється не рівномірно по території, а пропорційно до реальної житлової ваги кожного гексагона (гори, ліси та промзони відсікаються).</li>
-        <li><b>Субгексагонне Лассо (дрібніше H3):</b> для розрізаних контуром комірок враховується частка об'єму будівель <b>OSM</b> (на масштабі вулиць <span class="info-code">zoom 13+</span>) та точний геометричний перетин полігонів.</li>
-        <li><b>Дельта-модель та 2D Largest Remainder:</b> виключає подвійний облік ВПО й балансує округлення так, щоб сума всіх вікових груп і статей сходилася з підсумком до <b>1 особи</b>.</li>
+        <li><b>Функціональна типологія 64 громад:</b> замість рівномірного розмазування ВПО враховує реальну концентрацію переселенців в урбаністичних ядрах (Ужгород, Мукачево), передмістях і санаторно-рекреаційних кластерах (Поляна, Свалява, Косонь, Солотвино).</li>
+        <li><b>Субгексагонне Лассо (дрібніше H3) та 2D Largest Remainder:</b> враховує об'єм будівель <b>OSM</b> на масштабі вулиць (<span class="info-code">zoom 13+</span>), точний геометричний перетин полігонів і цілочисельний баланс усіх вікових груп до <b>1 особи</b>.</li>
       </ul>
     </div>
 
     <div class="info-footer">
       <div class="info-note">
-        Модель призначена для оперативної аналітики громад, планування мережі освіти, укриттів та соціальної інфраструктури.
+        Індикатори карток одночасно показують відхилення до 01.2022 та річний тренд (YoY) до попереднього року.
       </div>
       <button id="info-ok-btn" type="button">Зрозуміло</button>
     </div>
@@ -596,8 +671,14 @@
     age_40_64: "40–64 р. (працездатні)",
     age_65_plus: "65+ р. (пенсійний вік)"
   };
+  const ZONE_LABELS = {
+    urban: "Міське ядро",
+    resort: "Рекреаційний кластер ВПО",
+    suburb: "Приміське кільце",
+    town: "Райцентр / місто",
+    rural: "Сільська громада"
+  };
 
-  // Керування компактним модальним вікном інфокнопки
   (function setupInfoModal() {
     const infoModal = document.getElementById("info-modal");
     const openBtn = document.getElementById("info-btn");
@@ -618,7 +699,8 @@
 
   const METRIC_META = {
     year:        { short: "Населення", oblastShort: "Населення області", mult: 1.0 },
-    idp_est:     { short: "Оцінка ВПО / приріст", oblastShort: "Оцінка ВПО / приріст", mult: 4.5 },
+    idp_est:     { short: "Осілі ВПО", oblastShort: "Осілі ВПО в області", mult: 3.8 },
+    local_loss:  { short: "Відтік + природн. спад", oblastShort: "Відтік + природн. спад", mult: 4.8 },
     age_0_5:     { short: "Діти 0–5 років", oblastShort: "Діти 0–5 років", mult: 7.2 },
     age_6_17:    { short: "Діти 6–17 років", oblastShort: "Діти 6–17 років", mult: 4.0 },
     age_18_39:   { short: "Молодь 18–39 р.", oblastShort: "Молодь 18–39 р.", mult: 2.3 },
@@ -628,14 +710,27 @@
     male:        { short: "Чоловіки (усі віки)", oblastShort: "Чоловіки (усі віки)", mult: 1.75 }
   };
 
-  const LOCAL_AGE_OFFSETS = {
-    2022: { age_0_5: +0.0080, age_6_17: +0.0020, age_18_39: +0.0060, age_40_64: -0.0100, age_65_plus: -0.0060 },
-    2023: { age_0_5: +0.0050, age_6_17: +0.0020, age_18_39: +0.0040, age_40_64: -0.0070, age_65_plus: -0.0040 },
-    2024: { age_0_5: +0.0030, age_6_17: +0.0010, age_18_39: +0.0020, age_40_64: -0.0040, age_65_plus: -0.0020 },
-    2025: { age_0_5: +0.0010, age_6_17: +0.0005, age_18_39: +0.0010, age_40_64: -0.0015, age_65_plus: -0.0010 },
-    2026: { age_0_5:  0.0000, age_6_17:  0.0000, age_18_39:  0.0000, age_40_64:  0.0000, age_65_plus:  0.0000 }
+  // Параметри Повної моделі демографічного балансу ОВА та референсної моделі ООН
+  const NAT_DECLINE_RATE = { 2022: 0.0000, 2023: 0.0060, 2024: 0.0125, 2025: 0.0194, 2026: 0.0264 };
+  const OUTFLOW_BASE_RATE = { 2022: 0.0000, 2023: 0.0787, 2024: 0.0877, 2025: 0.0936, 2026: 0.0972 };
+
+  const BALANCE_LOCAL_AGE = {
+    2022: { age_0_5: 0.071, age_6_17: 0.153, age_18_39: 0.310, age_40_64: 0.318, age_65_plus: 0.148 },
+    2023: { age_0_5: 0.065, age_6_17: 0.149, age_18_39: 0.296, age_40_64: 0.328, age_65_plus: 0.162 },
+    2024: { age_0_5: 0.060, age_6_17: 0.147, age_18_39: 0.291, age_40_64: 0.334, age_65_plus: 0.168 },
+    2025: { age_0_5: 0.056, age_6_17: 0.145, age_18_39: 0.287, age_40_64: 0.339, age_65_plus: 0.173 },
+    2026: { age_0_5: 0.053, age_6_17: 0.143, age_18_39: 0.284, age_40_64: 0.343, age_65_plus: 0.177 }
   };
-  const LOCAL_FEM_OFFSETS = { 2022: -0.0050, 2023: -0.0020, 2024: -0.0010, 2025: 0.0000, 2026: 0.0000 };
+  const BALANCE_LOCAL_FEM = { 2022: 0.519, 2023: 0.535, 2024: 0.539, 2025: 0.542, 2026: 0.544 };
+
+  const UN_LOCAL_AGE = {
+    2022: { age_0_5: 0.071, age_6_17: 0.153, age_18_39: 0.310, age_40_64: 0.318, age_65_plus: 0.148 },
+    2023: { age_0_5: 0.068, age_6_17: 0.153, age_18_39: 0.308, age_40_64: 0.321, age_65_plus: 0.150 },
+    2024: { age_0_5: 0.066, age_6_17: 0.152, age_18_39: 0.306, age_40_64: 0.324, age_65_plus: 0.152 },
+    2025: { age_0_5: 0.064, age_6_17: 0.151, age_18_39: 0.305, age_40_64: 0.327, age_65_plus: 0.153 },
+    2026: { age_0_5: 0.063, age_6_17: 0.151, age_18_39: 0.304, age_40_64: 0.328, age_65_plus: 0.154 }
+  };
+  const UN_LOCAL_FEM = { 2022: 0.519, 2023: 0.522, 2024: 0.523, 2025: 0.524, 2026: 0.524 };
 
   const IDP_AGE_BY_YEAR = {
     2022: { age_0_5: 0.075, age_6_17: 0.185, age_18_39: 0.270, age_40_64: 0.290, age_65_plus: 0.180 },
@@ -645,6 +740,272 @@
     2026: { age_0_5: 0.072, age_6_17: 0.178, age_18_39: 0.265, age_40_64: 0.295, age_65_plus: 0.190 }
   };
   const IDP_FEM_BY_YEAR = { 2022: 0.625, 2023: 0.632, 2024: 0.624, 2025: 0.620, 2026: 0.618 };
+
+  const URBAN_CORE_STEMS = ["ужгород", "uzhhorod", "uzhgorod", "мукачів", "мукачев", "mukach"];
+  const SUBURBAN_STEMS = ["баранин", "baranyn", "оноків", "onokiv", "холмк", "kholmk", "середн", "seredn", "кольчин", "kolchyn", "чинаді", "chynadi", "великолуч", "velykoluch", "іванов", "ivanov", "кам'ян", "kamian", "коритнян", "korytn"];
+  const RESORT_SPA_STEMS = ["полян", "polian", "polyan", "сваляв", "svaliav", "svalyav", "неліпин", "nelipyn", "косон", "koson", "вишків", "vyshkiv", "солотвин", "solotvyn", "ясін", "yasin", "пилип", "pylyp", "міжгір", "mizhhir", "ждені", "zhdeni", "тур'є", "туря", "ремет", "turi", "remet", "довжан", "dovzhan", "керецьк", "keretsk"];
+  const DISTRICT_TOWN_STEMS = ["хуст", "khust", "берегів", "берегов", "berehiv", "beregov", "виноград", "vynohrad", "тячів", "tiachiv", "tyachiv", "рахів", "rakhiv", "іршав", "irshav", "перечин", "perechyn", "чоп", "chop", "воловец", "volovets", "великоберезн", "velykoberezn", "буштин", "bushtyn", "королів", "koroliv", "дубів", "dubiv", "великобичків", "velykobychkiv", "тересвян", "teresv"];
+  const BORDER_INTENSE_STEMS = ["берегів", "berehiv", "тячів", "tiachiv", "рахів", "rakhiv", "ua2102", "ua2108", "ua2106"];
+
+  function classifySettlementZone(adm3Name, adm2Name, pop22) {
+    const g = String(adm3Name || "").toLowerCase();
+    const r = String(adm2Name || "").toLowerCase();
+    const isBorderR = BORDER_INTENSE_STEMS.some((s) => r.includes(s));
+
+    if (URBAN_CORE_STEMS.some((s) => g.includes(s))) {
+      return { zone: "urban", outflowK: 0.74, idpK: pop22 >= 300 ? 2.15 : 1.75 };
+    }
+    if (RESORT_SPA_STEMS.some((s) => g.includes(s))) {
+      return { zone: "resort", outflowK: 0.92, idpK: pop22 >= 120 ? 1.90 : 1.55 };
+    }
+    if (SUBURBAN_STEMS.some((s) => g.includes(s))) {
+      return { zone: "suburb", outflowK: 0.82, idpK: 1.50 };
+    }
+    if (DISTRICT_TOWN_STEMS.some((s) => g.includes(s))) {
+      return { zone: "town", outflowK: isBorderR ? 1.04 : 0.94, idpK: pop22 >= 200 ? 1.18 : 0.92 };
+    }
+    if (pop22 >= 450) return { zone: "urban", outflowK: 0.78, idpK: 1.85 };
+    if (pop22 >= 220) return { zone: "town", outflowK: 0.95, idpK: 1.15 };
+    return { zone: "rural", outflowK: isBorderR ? 1.24 : 1.12, idpK: 0.36 };
+  }
+
+  function largestRemainderArrayRound(rawArr, targetInt) {
+    const n = rawArr.length;
+    const out = new Int32Array(n);
+    if (n === 0 || targetInt <= 0) return out;
+    let sumRaw = 0;
+    for (let i = 0; i < n; i++) sumRaw += Math.max(0, rawArr[i]);
+    if (sumRaw <= 0) return out;
+
+    const scale = targetInt / sumRaw;
+    const rems = new Array(n);
+    let sumFloored = 0;
+    for (let i = 0; i < n; i++) {
+      const v = Math.max(0, rawArr[i]) * scale;
+      const fl = Math.floor(v);
+      out[i] = fl;
+      sumFloored += fl;
+      rems[i] = { idx: i, rem: v - fl };
+    }
+    let deficit = Math.round(targetInt) - sumFloored;
+    if (deficit > 0) {
+      rems.sort((a, b) => b.rem - a.rem);
+      for (let k = 0; k < deficit && k < n; k++) out[rems[k].idx] += 1;
+    } else if (deficit < 0) {
+      rems.sort((a, b) => a.rem - b.rem);
+      for (let k = 0; k < Math.abs(deficit) && k < n; k++) {
+        if (out[rems[k].idx] > 0) out[rems[k].idx] -= 1;
+      }
+    }
+    return out;
+  }
+
+  function largestRemainderBalance(rawObj, targetInt) {
+    const keys = Object.keys(rawObj);
+    const out = {};
+    if (targetInt <= 0) {
+      keys.forEach((k) => { out[k] = 0; });
+      return out;
+    }
+    let sumRaw = 0;
+    keys.forEach((k) => { sumRaw += Math.max(0, rawObj[k] || 0); });
+    if (sumRaw <= 0) {
+      keys.forEach((k) => { out[k] = 0; });
+      out[keys[0]] = targetInt;
+      return out;
+    }
+    const items = keys.map((k) => {
+      const scaled = (Math.max(0, rawObj[k] || 0) / sumRaw) * targetInt;
+      const fl = Math.floor(scaled);
+      return { k, fl, rem: scaled - fl };
+    });
+    let deficit = targetInt - items.reduce((acc, x) => acc + x.fl, 0);
+    items.sort((a, b) => b.rem - a.rem);
+    for (let i = 0; i < items.length && deficit > 0; i++, deficit--) {
+      items[i].fl += 1;
+    }
+    items.forEach((x) => { out[x.k] = x.fl; });
+    return out;
+  }
+
+  // Автоматичне збагачення GeoJSON обома методологіями в браузері (якщо бекенд ще не перезапускався)
+  function ensureDualMethodologyOnGeojson(hexData, ptsData) {
+    if (!hexData || !Array.isArray(hexData.features) || !hexData.features.length) return;
+    const feats = hexData.features;
+    const n = feats.length;
+    const firstP = feats[0].properties || {};
+
+    if (firstP.bal_2026 === undefined || firstP.loc_2026 === undefined || firstP.un_2026 === undefined) {
+      const pop22Arr = new Float64Array(n);
+      const outflowKArr = new Float64Array(n);
+      const idpKArr = new Float64Array(n);
+      let L22Oblast = 0;
+
+      for (let i = 0; i < n; i++) {
+        const p = feats[i].properties || {};
+        const p22 = Number(p.pop_2022 ?? p.population ?? 0);
+        pop22Arr[i] = p22;
+        L22Oblast += p22;
+
+        // Зберігаємо оригінальні ряди ООН (База + ВПО) у поля un_2023..un_2026
+        for (const yr of [2023, 2024, 2025, 2026]) {
+          if (p[`un_${yr}`] === undefined) {
+            p[`un_${yr}`] = Number(p[`pop_${yr}`] ?? p.population ?? p22);
+          }
+        }
+        const z = classifySettlementZone(p.ADM3_UA, p.ADM2_UA, p22);
+        p.zone_type = z.zone;
+        outflowKArr[i] = z.outflowK;
+        idpKArr[i] = z.idpK;
+      }
+
+      for (const yr of [2023, 2024, 2025, 2026]) {
+        const totLossRate = NAT_DECLINE_RATE[yr] + OUTFLOW_BASE_RATE[yr];
+        const targetLocal = Math.round(L22Oblast * (1.0 - totLossRate));
+        const targetLoss = Math.max(0, Math.round(L22Oblast) - targetLocal);
+
+        let rawLossSum = 0;
+        const rawLoss = new Float64Array(n);
+        for (let i = 0; i < n; i++) {
+          rawLoss[i] = pop22Arr[i] * (NAT_DECLINE_RATE[yr] + OUTFLOW_BASE_RATE[yr] * outflowKArr[i]);
+          rawLossSum += rawLoss[i];
+        }
+        const rawLocalPresent = new Float64Array(n);
+        for (let i = 0; i < n; i++) {
+          const scaledL = rawLossSum > 0 ? Math.min(pop22Arr[i] * 0.45, rawLoss[i] * (targetLoss / rawLossSum)) : 0;
+          rawLocalPresent[i] = Math.max(1, pop22Arr[i] - scaledL);
+        }
+        const locRounded = largestRemainderArrayRound(rawLocalPresent, targetLocal);
+
+        let unSumYr = 0;
+        const rawIdp = new Float64Array(n);
+        for (let i = 0; i < n; i++) {
+          unSumYr += Number(feats[i].properties[`un_${yr}`] || 0);
+          rawIdp[i] = pop22Arr[i] * idpKArr[i];
+        }
+        const targetIdp = Math.max(0, Math.round(unSumYr - L22Oblast));
+        const idpRounded = largestRemainderArrayRound(rawIdp, targetIdp);
+
+        for (let i = 0; i < n; i++) {
+          const p = feats[i].properties;
+          p[`loc_${yr}`] = locRounded[i];
+          p[`bal_${yr}`] = locRounded[i] + idpRounded[i];
+        }
+      }
+    }
+
+    if (ptsData && Array.isArray(ptsData.features)) {
+      const byH3 = new Map();
+      for (let i = 0; i < n; i++) {
+        const p = feats[i].properties;
+        if (p && p.h3) byH3.set(p.h3, p);
+      }
+      for (let j = 0; j < ptsData.features.length; j++) {
+        const pp = ptsData.features[j].properties;
+        const srcP = pp && byH3.get(pp.h3);
+        if (srcP) {
+          pp.zone_type = srcP.zone_type;
+          for (const yr of [2023, 2024, 2025, 2026]) {
+            pp[`loc_${yr}`] = srcP[`loc_${yr}`];
+            pp[`bal_${yr}`] = srcP[`bal_${yr}`];
+            pp[`un_${yr}`] = srcP[`un_${yr}`];
+          }
+        }
+      }
+    }
+  }
+
+  function buildDualDemographicModels(cfg, hexFeatures) {
+    const buildSingleModel = (methodKey) => {
+      const ageProf = methodKey === "balance" ? BALANCE_LOCAL_AGE : UN_LOCAL_AGE;
+      const femProf = methodKey === "balance" ? BALANCE_LOCAL_FEM : UN_LOCAL_FEM;
+
+      const weights = {};
+      for (const yr of YEARS) {
+        const lf = femProf[yr];
+        const inf = IDP_FEM_BY_YEAR[yr];
+        weights[yr] = {
+          local: { ...ageProf[yr], female: lf, male: Number((1 - lf).toFixed(6)) },
+          idp:   { ...IDP_AGE_BY_YEAR[yr], female: inf, male: Number((1 - inf).toFixed(6)) }
+        };
+      }
+
+      if (cfg.models && cfg.models[methodKey] && cfg.models[methodKey].yearly_groups) {
+        const yg = {};
+        for (const yr of YEARS) {
+          yg[yr] = cfg.models[methodKey].yearly_groups[String(yr)] || cfg.models[methodKey].yearly_groups[yr];
+        }
+        return { weights, totalsByYear: yg };
+      }
+
+      // Будуємо точні обласні підсумки з масиву гексагонів або з cfg.totals
+      const t = cfg.totals || {};
+      let L22 = Number(t.pop_2022 || 1244000);
+      const sumByYr = {};
+
+      if (Array.isArray(hexFeatures) && hexFeatures.length > 0) {
+        L22 = 0;
+        for (const yr of [2023, 2024, 2025, 2026]) sumByYr[yr] = { loc: 0, bal: 0, un: 0 };
+        for (let i = 0; i < hexFeatures.length; i++) {
+          const p = hexFeatures[i].properties || {};
+          L22 += Number(p.pop_2022 || 0);
+          for (const yr of [2023, 2024, 2025, 2026]) {
+            sumByYr[yr].loc += Number(p[`loc_${yr}`] || 0);
+            sumByYr[yr].bal += Number(p[`bal_${yr}`] || 0);
+            sumByYr[yr].un += Number(p[`un_${yr}`] ?? p[`pop_${yr}`] ?? 0);
+          }
+        }
+      }
+
+      const totalsByYear = {};
+      for (const yr of YEARS) {
+        let Lyr = L22, Pyr = L22, Iyr = 0, lossYr = 0, natYr = 0, migYr = 0;
+        if (yr > 2022) {
+          const unTot = sumByYr[yr] ? sumByYr[yr].un : Number(t[`un_${yr}`] ?? t[`pop_${yr}`] ?? 1370000);
+          const idpOblast = Math.max(0, unTot - L22);
+          if (methodKey === "balance") {
+            Lyr = sumByYr[yr] ? sumByYr[yr].loc : Math.round(L22 * (1 - NAT_DECLINE_RATE[yr] - OUTFLOW_BASE_RATE[yr]));
+            Pyr = sumByYr[yr] ? sumByYr[yr].bal : (Lyr + idpOblast);
+            Iyr = Math.max(0, Pyr - Lyr);
+            lossYr = Math.max(0, L22 - Lyr);
+            natYr = Math.min(lossYr, Math.round(L22 * NAT_DECLINE_RATE[yr]));
+            migYr = Math.max(0, lossYr - natYr);
+          } else {
+            Lyr = L22;
+            Pyr = unTot;
+            Iyr = idpOblast;
+          }
+        }
+
+        const rawAges = {};
+        for (const k of AGE_KEYS) {
+          rawAges[k] = Lyr * weights[yr].local[k] + Iyr * weights[yr].idp[k];
+        }
+        const balAges = largestRemainderBalance(rawAges, Pyr);
+        const fem = Math.min(Pyr, Math.max(0, Math.round(Lyr * weights[yr].local.female + Iyr * weights[yr].idp.female)));
+        const mal = Math.max(0, Pyr - fem);
+
+        totalsByYear[yr] = {
+          year: Pyr,
+          local_present: Lyr,
+          idp_est: Iyr,
+          local_loss: lossYr,
+          natural_loss: natYr,
+          migration_outflow: migYr,
+          female: fem,
+          male: mal,
+          ...balAges
+        };
+      }
+
+      return { weights, totalsByYear };
+    };
+
+    return {
+      balance: buildSingleModel("balance"),
+      un_hapi: buildSingleModel("un_hapi")
+    };
+  }
 
   async function fetchJsonWithFallback(relPath) {
     const clean = relPath.replace(/^\.\//, "");
@@ -657,91 +1018,43 @@
     return null;
   }
 
-  function buildDemographicModel(cfg) {
-    if (cfg.yearly_weights && cfg.yearly_groups) {
-      return { weights: cfg.yearly_weights, totalsByYear: cfg.yearly_groups };
-    }
-
-    const t = cfg.totals || {};
-    const L22 = Number(t.pop_2022 || 1244000);
-    const P26 = Number(t.pop_2026 || t.population || 1370000);
-    const I26 = Math.max(0, P26 - L22);
-
-    let baseLocAge26 = { age_0_5: 0.063, age_6_17: 0.151, age_18_39: 0.304, age_40_64: 0.328, age_65_plus: 0.154 };
-    if (L22 > 0 && t.age_6_17) {
-      const rec = {};
-      let sumRec = 0;
-      for (const k of AGE_KEYS) {
-        rec[k] = Math.max(0.01, (Number(t[k] || 0) - I26 * IDP_AGE_BY_YEAR[2026][k]) / L22);
-        sumRec += rec[k];
-      }
-      if (sumRec > 0) {
-        for (const k of AGE_KEYS) rec[k] /= sumRec;
-        baseLocAge26 = rec;
-      }
-    }
-
-    let baseLocFem26 = 0.524;
-    if (L22 > 0 && t.female) {
-      const rf = (Number(t.female) - I26 * IDP_FEM_BY_YEAR[2026]) / L22;
-      if (rf > 0.40 && rf < 0.65) baseLocFem26 = rf;
-    }
-
-    const weights = {};
-    const totalsByYear = {};
-
-    for (const yr of YEARS) {
-      const locAge = {};
-      let sAge = 0;
-      for (const k of AGE_KEYS) {
-        locAge[k] = Math.max(0.01, baseLocAge26[k] + LOCAL_AGE_OFFSETS[yr][k]);
-        sAge += locAge[k];
-      }
-      for (const k of AGE_KEYS) locAge[k] = Number((locAge[k] / sAge).toFixed(6));
-
-      const locFem = Number(Math.min(0.65, Math.max(0.40, baseLocFem26 + LOCAL_FEM_OFFSETS[yr])).toFixed(6));
-      const idpFem = IDP_FEM_BY_YEAR[yr];
-
-      weights[yr] = {
-        local: { ...locAge, female: locFem, male: Number((1 - locFem).toFixed(6)) },
-        idp:   { ...IDP_AGE_BY_YEAR[yr], female: idpFem, male: Number((1 - idpFem).toFixed(6)) }
-      };
-
-      const Pyr = Number(t[`pop_${yr}`] || (yr === 2022 ? L22 : P26));
-      const Iyr = Math.max(0, Pyr - L22);
-      const yTot = { year: Pyr, idp_est: Iyr };
-
-      let ageSum = 0;
-      for (const k of AGE_KEYS) {
-        yTot[k] = Math.round(L22 * weights[yr].local[k] + Iyr * weights[yr].idp[k]);
-        ageSum += yTot[k];
-      }
-      if (Pyr > 0 && ageSum !== Pyr) yTot.age_40_64 += (Pyr - ageSum);
-
-      yTot.female = Math.round(L22 * weights[yr].local.female + Iyr * weights[yr].idp.female);
-      yTot.male = Math.max(0, Pyr - yTot.female);
-      totalsByYear[yr] = yTot;
-    }
-
-    return { weights, totalsByYear };
+  function numPropExpr(propName, fallbackProp = "population") {
+    return ["to-number", ["coalesce", ["get", propName], ["get", fallbackProp], 0], 0];
   }
 
-  function numPropExpr(propName) {
-    return ["to-number", ["coalesce", ["get", propName], ["get", "population"], 0], 0];
-  }
-
-  function buildMetricValueExpression(mode, yr, demoModel) {
-    const popYr = numPropExpr(`pop_${yr}`);
-    if (mode === "year") return popYr;
-
+  function buildMetricValueExpression(mode, yr, methodKey, activeModel) {
     const pop22 = numPropExpr("pop_2022");
-    const idpYr = ["max", 0, ["-", popYr, pop22]];
-    if (mode === "idp_est") return idpYr;
 
-    const w = demoModel.weights[yr] || demoModel.weights[2026];
-    const wLoc = w.local[mode] ?? 0.2;
-    const wIdp = w.idp[mode] ?? 0.2;
-    return ["+", ["*", pop22, wLoc], ["*", idpYr, wIdp]];
+    if (yr === 2022) {
+      if (mode === "idp_est" || mode === "local_loss") return ["literal", 0];
+      if (mode === "year") return pop22;
+      const wLoc22 = activeModel.weights[2022].local[mode] ?? 0.2;
+      return ["*", pop22, wLoc22];
+    }
+
+    if (methodKey === "balance") {
+      const locYr = numPropExpr(`loc_${yr}`, "pop_2022");
+      const balYr = numPropExpr(`bal_${yr}`, `pop_${yr}`);
+      const idpYr = ["max", 0, ["-", balYr, locYr]];
+      const lossYr = ["max", 0, ["-", pop22, locYr]];
+
+      if (mode === "year") return balYr;
+      if (mode === "idp_est") return idpYr;
+      if (mode === "local_loss") return lossYr;
+
+      const w = activeModel.weights[yr] || activeModel.weights[2026];
+      return ["+", ["*", locYr, w.local[mode] ?? 0.2], ["*", idpYr, w.idp[mode] ?? 0.2]];
+    } else {
+      const unYr = numPropExpr(`un_${yr}`, `pop_${yr}`);
+      const idpUn = ["max", 0, ["-", unYr, pop22]];
+
+      if (mode === "year") return unYr;
+      if (mode === "idp_est") return idpUn;
+      if (mode === "local_loss") return ["literal", 0];
+
+      const w = activeModel.weights[yr] || activeModel.weights[2026];
+      return ["+", ["*", pop22, w.local[mode] ?? 0.2], ["*", idpUn, w.idp[mode] ?? 0.2]];
+    }
   }
 
   function rewriteHeightExpression(origExpr, origProp, targetValExpr, mult) {
@@ -779,36 +1092,65 @@
     return ["*", valExpr, 12.0];
   }
 
-  function computeHexBreakdownForYear(p, yr, demoModel) {
+  function computeHexBreakdownForYear(p, yr, methodKey, activeModel) {
+    const yNum = Number(yr);
     const L22 = Number(p.pop_2022 ?? p.population ?? 0);
-    const Pyr = Number(p[`pop_${yr}`] ?? p.population ?? L22);
-    const Iyr = Math.max(0, Pyr - L22);
-    const w = demoModel.weights[yr] || demoModel.weights[2026];
+    let Lyr = L22, Pyr = L22, Iyr = 0, lossYr = 0;
 
-    const rawAges = AGE_KEYS.map((k) => {
-      const val = L22 * w.local[k] + Iyr * w.idp[k];
-      const fl = Math.floor(val);
-      return { key: k, fl, rem: val - fl };
-    });
-    let deficit = Pyr - rawAges.reduce((acc, x) => acc + x.fl, 0);
-    rawAges.sort((a, b) => b.rem - a.rem);
-    for (let i = 0; i < rawAges.length && deficit > 0; i++, deficit--) {
-      rawAges[i].fl += 1;
+    if (yNum > 2022) {
+      if (methodKey === "balance") {
+        Lyr = Number(p[`loc_${yNum}`] ?? Math.round(L22 * (1 - NAT_DECLINE_RATE[yNum] - OUTFLOW_BASE_RATE[yNum])));
+        Pyr = Number(p[`bal_${yNum}`] ?? p[`pop_${yNum}`] ?? Lyr);
+        Iyr = Math.max(0, Pyr - Lyr);
+        lossYr = Math.max(0, L22 - Lyr);
+      } else {
+        Lyr = L22;
+        Pyr = Number(p[`un_${yNum}`] ?? p[`pop_${yNum}`] ?? L22);
+        Iyr = Math.max(0, Pyr - L22);
+        lossYr = 0;
+      }
     }
-    const ages = {};
-    for (const item of rawAges) ages[item.key] = Math.max(0, item.fl);
 
-    const fem = Math.min(Pyr, Math.max(0, Math.round(L22 * w.local.female + Iyr * w.idp.female)));
+    const w = activeModel.weights[yNum] || activeModel.weights[2026];
+    const rawAges = {};
+    for (const k of AGE_KEYS) {
+      rawAges[k] = Lyr * w.local[k] + Iyr * w.idp[k];
+    }
+    const ages = largestRemainderBalance(rawAges, Pyr);
+    const fem = Math.min(Pyr, Math.max(0, Math.round(Lyr * w.local.female + Iyr * w.idp.female)));
     const mal = Math.max(0, Pyr - fem);
 
-    return { year: Pyr, idp_est: Iyr, female: fem, male: mal, ...ages };
+    return {
+      year: Pyr,
+      base_2022: L22,
+      local_present: Lyr,
+      idp_est: Iyr,
+      local_loss: lossYr,
+      female: fem,
+      male: mal,
+      ...ages
+    };
   }
 
   function formatCompact(num) {
-    if (num >= 1000000) return `${(num / 1000000).toFixed(2)}м`;
-    if (num >= 10000) return `${Math.round(num / 1000)}к`;
-    if (num >= 1000) return `${(num / 1000).toFixed(1)}к`;
-    return String(num);
+    const abs = Math.abs(num);
+    const sign = num < 0 ? "−" : "";
+    if (abs >= 1000000) return `${sign}${(abs / 1000000).toFixed(2)}м`;
+    if (abs >= 10000) return `${sign}${Math.round(abs / 1000)}к`;
+    if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(1)}к`;
+    return `${sign}${abs}`;
+  }
+
+  function formatSignedInt(num) {
+    if (num > 0) return `+${num.toLocaleString("uk-UA")}`;
+    if (num < 0) return `−${Math.abs(num).toLocaleString("uk-UA")}`;
+    return "0";
+  }
+
+  function formatYoYBadge(yoyDiff) {
+    if (yoyDiff > 0) return `<span class="yoy-up">▲ +${yoyDiff.toLocaleString("uk-UA")} за рік</span>`;
+    if (yoyDiff < 0) return `<span class="yoy-down">▼ −${Math.abs(yoyDiff).toLocaleString("uk-UA")} за рік</span>`;
+    return `<span class="yoy-flat">0 за рік</span>`;
   }
 
   /* ================= ГЕОМЕТРИЧНИЙ РУШІЙ ЛАССО ТА СУБГЕКСАГОННОГО РОЗРАХУНКУ ================= */
@@ -841,12 +1183,9 @@
 
   function extractOuterRing(geom) {
     if (!geom || !geom.coordinates) return [];
-    if (geom.type === "Polygon") {
-      return cleanRingCoords(geom.coordinates[0]);
-    }
+    if (geom.type === "Polygon") return cleanRingCoords(geom.coordinates[0]);
     if (geom.type === "MultiPolygon") {
-      let best = [];
-      let bestA = -1;
+      let best = [], bestA = -1;
       for (let i = 0; i < geom.coordinates.length; i++) {
         const poly = geom.coordinates[i];
         if (!poly || !poly[0]) continue;
@@ -923,7 +1262,6 @@
     return s < 0 ? [...pts].reverse() : pts;
   }
 
-  // Автоматично підрізає «хвостик» вільного штриха миші, якщо кінець лінії перетнув її початок
   function trimFreehandTail(pts) {
     const n = pts.length;
     if (n < 6) return pts;
@@ -938,9 +1276,7 @@
       const dx = b1[0] - a1[0], dy = b1[1] - a1[1];
       const t = (dx * dby - dy * dbx) / denom;
       const u = (dx * day - dy * dax) / denom;
-      if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
-        return [a1[0] + t * dax, a1[1] + t * day];
-      }
+      if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return [a1[0] + t * dax, a1[1] + t * day];
       return null;
     };
 
@@ -958,7 +1294,6 @@
     return pts;
   }
 
-  // Точний геометричний перетин довільного лассо з опуклим гексагоном H3 (Sutherland–Hodgman)
   function clipPolygonAgainstConvexHex(subjectPts, hexPtsRaw) {
     const clipPts = ensureCCW(hexPtsRaw);
     const inside = (p, cp1, cp2) =>
@@ -1020,9 +1355,8 @@
   function sampleHexLatticeRatio(hexPts, center, lassoPts) {
     let hits = pointInPolygon(center[0], center[1], lassoPts) ? 1 : 0;
     let total = 1;
-    const n = hexPts.length;
-    for (let i = 0; i < n; i++) {
-      const v1 = hexPts[i], v2 = hexPts[(i + 1) % n];
+    for (let i = 0; i < hexPts.length; i++) {
+      const v1 = hexPts[i], v2 = hexPts[(i + 1) % hexPts.length];
       for (let k = 0; k < HEX_BARY_WEIGHTS.length; k++) {
         const [w0, w1, w2] = HEX_BARY_WEIGHTS[k];
         const px = w0 * center[0] + w1 * v1[0] + w2 * v2[0];
@@ -1085,79 +1419,48 @@
     return buildings;
   }
 
-  function largestRemainderBalance(rawObj, targetInt) {
-    const keys = Object.keys(rawObj);
-    const out = {};
-    if (targetInt <= 0) {
-      keys.forEach((k) => { out[k] = 0; });
-      return out;
-    }
-    let sumRaw = 0;
-    keys.forEach((k) => { sumRaw += Math.max(0, rawObj[k] || 0); });
-    if (sumRaw <= 0) {
-      keys.forEach((k) => { out[k] = 0; });
-      out[keys[0]] = targetInt;
-      return out;
-    }
-    const items = keys.map((k) => {
-      const scaled = (Math.max(0, rawObj[k] || 0) / sumRaw) * targetInt;
-      const fl = Math.floor(scaled);
-      return { k, fl, rem: scaled - fl };
-    });
-    let deficit = targetInt - items.reduce((acc, x) => acc + x.fl, 0);
-    items.sort((a, b) => b.rem - a.rem);
-    for (let i = 0; i < items.length && deficit > 0; i++, deficit--) {
-      items[i].fl += 1;
-    }
-    items.forEach((x) => { out[x.k] = x.fl; });
-    return out;
-  }
-
-  async function attachLiveGeojsonIfNeeded(map, cfg, preloadedHexPromise) {
-    const forceLive = new URLSearchParams(window.location.search).get("live") === "1";
+  async function attachDualGeojsonSources(map, cfg, preloadedHexPromise) {
     const hexData = await (preloadedHexPromise || fetchJsonWithFallback(cfg.live_hex_geojson || "cache/zakarpattia_hex_2026.geojson"));
-    if (hexData && Array.isArray(hexData.features) && hexData.features.length > 0) {
-      window.__zkMasterHexFeatures = hexData.features;
-    }
-
-    if (cfg.mapbox_tiles_updated && !forceLive) return;
-    if (!hexData) return;
-
     const ptsData = await fetchJsonWithFallback(cfg.live_pts_geojson || "cache/zakarpattia_pts_2026.geojson");
 
-    map.addSource("zk-live-hex", { type: "geojson", data: hexData });
-    if (ptsData) map.addSource("zk-live-pts", { type: "geojson", data: ptsData });
+    if (hexData && Array.isArray(hexData.features) && hexData.features.length > 0) {
+      ensureDualMethodologyOnGeojson(hexData, ptsData);
+      window.__zkMasterHexFeatures = hexData.features;
 
-    const polySLs = new Set(cfg.polygon_source_layers || ["Population_hex-07qosg"]);
-    const ptSLs = new Set(cfg.point_source_layers || ["PopulationDensity"]);
-    const snapshot = [...(map.getStyle().layers || [])];
+      map.addSource("zk-live-hex", { type: "geojson", data: hexData });
+      if (ptsData) map.addSource("zk-live-pts", { type: "geojson", data: ptsData });
 
-    for (let i = 0; i < snapshot.length; i++) {
-      const lyr = snapshot[i];
-      const sl = lyr["source-layer"];
-      if (!sl) continue;
+      const polySLs = new Set(cfg.polygon_source_layers || ["Population_hex-07qosg"]);
+      const ptSLs = new Set(cfg.point_source_layers || ["PopulationDensity"]);
+      const snapshot = [...(map.getStyle().layers || [])];
 
-      let newSource = null;
-      if (polySLs.has(sl)) newSource = "zk-live-hex";
-      else if (ptSLs.has(sl) && ptsData) newSource = "zk-live-pts";
-      if (!newSource) continue;
+      for (let i = 0; i < snapshot.length; i++) {
+        const lyr = snapshot[i];
+        const sl = lyr["source-layer"];
+        if (!sl) continue;
 
-      const beforeId = snapshot[i + 1] ? snapshot[i + 1].id : undefined;
-      const clone = JSON.parse(JSON.stringify(lyr));
-      delete clone["source-layer"];
-      clone.source = newSource;
+        let newSource = null;
+        if (polySLs.has(sl)) newSource = "zk-live-hex";
+        else if (ptSLs.has(sl) && ptsData) newSource = "zk-live-pts";
+        if (!newSource) continue;
 
-      map.removeLayer(lyr.id);
-      map.addLayer(clone, beforeId);
+        const beforeId = snapshot[i + 1] ? snapshot[i + 1].id : undefined;
+        const clone = JSON.parse(JSON.stringify(lyr));
+        delete clone["source-layer"];
+        clone.source = newSource;
+
+        map.removeLayer(lyr.id);
+        map.addLayer(clone, beforeId);
+      }
     }
   }
 
   function startMap(token, styleUrl, cfg) {
     mapboxgl.accessToken = token;
-    const demoModel = buildDemographicModel(cfg);
-
-    // Починаємо завантаження повного набору 7 376 гексагонів паралельно зі стартом Mapbox GL
     const preloadedHexPromise = fetchJsonWithFallback(cfg.live_hex_geojson || "cache/zakarpattia_hex_2026.geojson");
+
+    let dualModels = buildDualDemographicModels(cfg, null);
+    let currentMethodology = "balance"; // "balance" (Реальний баланс ОВА) | "un_hapi" (Гуманітарна оцінка ООН)
 
     const map = new mapboxgl.Map({
       container: "map",
@@ -1176,6 +1479,7 @@
     const metricSelect = document.getElementById("metric-select");
     const playBtn = document.getElementById("play-btn");
     const trendStrip = document.getElementById("trend-strip");
+    const balanceStrip = document.getElementById("oblast-balance-strip");
 
     const kpiYearTitle = document.getElementById("kpi-year-title");
     const kpiTotalVal = document.getElementById("kpi-total-val");
@@ -1185,28 +1489,33 @@
     const kpiDeltaSub = document.getElementById("kpi-delta-sub");
 
     if (cfg.updated_at) {
-      document.getElementById("sync-date").textContent = `Оновлено: ${cfg.updated_at.slice(0, 10)} • HDX HAPI`;
+      document.getElementById("sync-date").textContent = `Оновлено: ${cfg.updated_at.slice(0, 10)} • Баланс + HAPI`;
     }
 
     let activePopup = null;
     let lastClickedLngLat = null;
     let lastClickedProps = null;
     let currentLassoSelection = null;
-    let lassoPrecisionMode = "subhex"; // "subhex" | "whole"
+    let lassoPrecisionMode = "subhex";
     let isLassoDrawActive = false;
 
+    function getActiveModel() {
+      return dualModels[currentMethodology] || dualModels.balance;
+    }
+
     function renderTrendStrip(mode, activeYr) {
-      const series = YEARS.map((y) => demoModel.totalsByYear[y][mode] || 0);
+      const model = getActiveModel();
+      const series = YEARS.map((y) => model.totalsByYear[y]?.[mode] || 0);
       const maxVal = Math.max(...series, 1);
       const minVal = Math.min(...series);
       const span = maxVal - minVal;
 
       trendStrip.innerHTML = YEARS.map((y, idx) => {
         const val = series[idx];
-        const ratio = mode === "idp_est"
-          ? (val / maxVal)
-          : (span > 0 ? 0.32 + 0.68 * ((val - minVal) / span) : 0.75);
-        const hPct = Math.max(8, Math.round(ratio * 100));
+        const ratio = (mode === "idp_est" || mode === "local_loss")
+          ? (maxVal > 0 ? val / maxVal : 0.1)
+          : (span > 0 ? 0.30 + 0.70 * ((val - minVal) / span) : 0.72);
+        const hPct = val <= 0 ? 6 : Math.max(10, Math.round(ratio * 100));
         const cls = Number(activeYr) === y ? "trend-col active" : "trend-col";
         return `
           <div class="${cls}" data-yr="${y}">
@@ -1226,38 +1535,64 @@
 
     function updateHeaderKPIs(yr, mode) {
       const yNum = Number(yr);
+      const model = getActiveModel();
       const meta = METRIC_META[mode] || METRIC_META.year;
-      const cur = demoModel.totalsByYear[yNum]?.[mode] ?? 0;
-      const base22 = demoModel.totalsByYear[2022]?.[mode] ?? 0;
-      const totalPopYr = demoModel.totalsByYear[yNum]?.year || 1;
-      const diff = cur - base22;
+      const yRow = model.totalsByYear[yNum] || model.totalsByYear[2026];
+      const baseRow = model.totalsByYear[2022];
+      const prevRow = yNum > 2022 ? model.totalsByYear[yNum - 1] : null;
+
+      const cur = yRow?.[mode] ?? 0;
+      const base22 = baseRow?.[mode] ?? 0;
+      const totalPopYr = yRow?.year || 1;
+      const diff22 = cur - base22;
+      const yoyDiff = prevRow ? (cur - (prevRow[mode] ?? 0)) : 0;
+
+      // Стрічка декомпозиції демографічного балансу області
+      const base22Pop = baseRow?.year || 1244000;
+      if (yNum === 2022) {
+        balanceStrip.innerHTML = `<span>База 01.2022: <b>${formatCompact(base22Pop)}</b></span><span class="c-muted">Точка відліку до 24.02.2022</span>`;
+      } else if (currentMethodology === "balance") {
+        balanceStrip.innerHTML = `
+          <span>База '22: <b>${formatCompact(base22Pop)}</b></span>
+          <span class="c-loss" title="Закордонний відтік місцевих (${formatCompact(-(yRow.migration_outflow || 0))}) + природне скорочення (${formatCompact(-(yRow.natural_loss || 0))})">Відтік+природн.: −${formatCompact(yRow.local_loss || 0)}</span>
+          <span class="c-gain">ВПО: +${formatCompact(yRow.idp_est || 0)}</span>
+        `;
+      } else {
+        balanceStrip.innerHTML = `
+          <span>База '22: <b>${formatCompact(base22Pop)}</b></span>
+          <span class="c-muted">Відтік місцевих: не врах.</span>
+          <span class="c-gain">ВПО: +${formatCompact(yRow.idp_est || 0)}</span>
+        `;
+      }
 
       kpiYearTitle.textContent = `${meta.oblastShort} (${yr})`;
       kpiTotalVal.textContent = `${cur.toLocaleString("uk-UA")} чол.`;
 
       if (mode === "year") {
-        kpiShareSub.textContent = "100% наявного населення";
-      } else if (mode === "idp_est" && yNum === 2022) {
+        kpiShareSub.textContent = currentMethodology === "balance"
+          ? "наявне цивільне населення"
+          : "адитивна база ООН (реєстр + ВПО)";
+      } else if (mode === "local_loss" && currentMethodology === "un_hapi") {
+        kpiShareSub.textContent = "у моделі ООН не враховується";
+      } else if ((mode === "idp_est" || mode === "local_loss") && yNum === 2022) {
         kpiShareSub.textContent = "довоєнна точка відліку (01.2022)";
       } else {
         const pct = ((cur / totalPopYr) * 100).toFixed(1);
-        kpiShareSub.textContent = `${pct}% від усього населення (${yr})`;
+        kpiShareSub.textContent = `${pct}% від наявного населення (${yr})`;
       }
 
-      kpiDeltaTitle.textContent = mode === "year" ? "Зміна до поч. 2022 р." : "Динаміка групи до 2022";
-      kpiDeltaVal.className = "kpi-val " + (diff > 0 ? "delta-pos" : (diff < 0 ? "delta-neg" : "delta-zero"));
+      kpiDeltaTitle.textContent = "До 01.2022 та річний тренд";
+      kpiDeltaVal.className = "kpi-val " + (diff22 > 0 ? "delta-pos" : (diff22 < 0 ? "delta-neg" : "delta-zero"));
 
       if (yNum === 2022) {
         kpiDeltaVal.textContent = "0 чол.";
         kpiDeltaSub.textContent = "базовий довоєнний рівень";
       } else {
-        kpiDeltaVal.textContent = `${diff > 0 ? "+" : ""}${diff.toLocaleString("uk-UA")} чол.`;
-        if (base22 > 0) {
-          const dPct = ((diff / base22) * 100).toFixed(1);
-          kpiDeltaSub.textContent = `${diff > 0 ? "+" : ""}${dPct}% відносно 2022 р.`;
-        } else {
-          kpiDeltaSub.textContent = "хвиля переміщення після 02.2022";
-        }
+        kpiDeltaVal.textContent = `${formatSignedInt(diff22)} чол.`;
+        const pctPart = base22 > 0
+          ? `${diff22 > 0 ? "+" : (diff22 < 0 ? "−" : "")}${Math.abs((diff22 / base22) * 100).toFixed(1)}% до '22`
+          : "до 01.2022";
+        kpiDeltaSub.innerHTML = `${pctPart} • ${formatYoYBadge(yoyDiff)}`;
       }
 
       renderTrendStrip(mode, yNum);
@@ -1265,20 +1600,21 @@
 
     function renderPopupHtml(p, yr, mode) {
       const yNum = Number(yr);
-      const curBreak = computeHexBreakdownForYear(p, yNum, demoModel);
-      const baseBreak = computeHexBreakdownForYear(p, 2022, demoModel);
+      const model = getActiveModel();
+      const curBreak = computeHexBreakdownForYear(p, yNum, currentMethodology, model);
+      const baseBreak = computeHexBreakdownForYear(p, 2022, currentMethodology, model);
 
       const headlineVal = curBreak[mode] ?? curBreak.year;
       const baseVal = baseBreak[mode] ?? baseBreak.year;
       const diff = headlineVal - baseVal;
       const badgeCls = diff > 0 ? "pos" : (diff < 0 ? "neg" : "zero");
-      const diffTxt = `${diff > 0 ? "+" : ""}${diff} до 2022`;
+      const diffTxt = `${formatSignedInt(diff)} до 2022`;
       const meta = METRIC_META[mode] || METRIC_META.year;
 
       const fem = curBreak.female;
       const mal = curBreak.male;
       const sexTot = (fem + mal) || 1;
-      const femPct = Math.round((fem / sexTot) * 100);
+      const femPct = curBreak.year > 0 ? Math.round((fem / sexTot) * 100) : 50;
 
       const cohorts = AGE_KEYS.map((k) => [k, AGE_LABELS[k], curBreak[k]]);
       const maxCohort = Math.max(...cohorts.map((c) => c[2]), 1);
@@ -1286,6 +1622,7 @@
       const locParts = [];
       if (p.ADM3_UA) locParts.push(`Громада: <b>${p.ADM3_UA}</b>`);
       if (p.ADM2_UA) locParts.push(`Район: <b>${p.ADM2_UA}</b>`);
+      if (p.zone_type && ZONE_LABELS[p.zone_type]) locParts.push(`Тип: <b>${ZONE_LABELS[p.zone_type]}</b>`);
 
       const ageRowsHtml = cohorts.map(([key, label, val]) => `
         <div class="age-row ${mode === key ? "active-cohort" : ""}">
@@ -1296,19 +1633,25 @@
       `).join("");
 
       const hist22 = baseVal;
-      const hist23 = computeHexBreakdownForYear(p, 2023, demoModel)[mode];
-      const hist26 = computeHexBreakdownForYear(p, 2026, demoModel)[mode];
+      const hist23 = computeHexBreakdownForYear(p, 2023, currentMethodology, model)[mode];
+      const hist26 = computeHexBreakdownForYear(p, 2026, currentMethodology, model)[mode];
+      const methodLabel = currentMethodology === "balance" ? "Баланс ОВА" : "Оцінка ООН";
 
       return `
         <div class="pop-card">
-          <div style="font-size:10.5px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:2px;">
-            ${meta.short} • ${yr} рік
+          <div style="font-size:10.3px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:2px;">
+            ${meta.short} • ${yr} рік • ${methodLabel}
           </div>
           <div class="pop-head">
             <span class="pop-main-num">${headlineVal.toLocaleString("uk-UA")} чол.</span>
             <span class="pop-badge ${badgeCls}">${diffTxt}</span>
           </div>
           ${locParts.length ? `<div class="pop-loc">${locParts.join(" • ")}</div>` : ""}
+          <div class="pop-decomp">
+            <span>База '22: <b>${curBreak.base_2022}</b></span>
+            <span>Місцеві: <b>${curBreak.local_present}</b></span>
+            <span>ВПО: <b>+${curBreak.idp_est}</b></span>
+          </div>
           <div class="sex-header">
             <span style="color:#db2777;${mode === "female" ? "text-decoration:underline;" : ""}">Жінки: ${fem} (${femPct}%)</span>
             <span style="color:#2563eb;${mode === "male" ? "text-decoration:underline;" : ""}">Чоловіки: ${mal} (${100 - femPct}%)</span>
@@ -1322,7 +1665,7 @@
             <span>2022: <b>${hist22}</b></span>
             <span>2023: <b>${hist23}</b></span>
             <span>2026: <b>${hist26}</b></span>
-            <span>Усього (${yr}): <b>${curBreak.year}</b></span>
+            <span>Разом (${yr}): <b>${curBreak.year}</b></span>
           </div>
         </div>
       `;
@@ -1331,7 +1674,10 @@
     updateHeaderKPIs(slider.value, metricSelect.value);
 
     map.on("load", async () => {
-      await attachLiveGeojsonIfNeeded(map, cfg, preloadedHexPromise);
+      await attachDualGeojsonSources(map, cfg, preloadedHexPromise);
+      if (window.__zkMasterHexFeatures && window.__zkMasterHexFeatures.length > 0) {
+        dualModels = buildDualDemographicModels(cfg, window.__zkMasterHexFeatures);
+      }
 
       const styleLayers = map.getStyle().layers || [];
       const extrusionLayers = (cfg.extrusion_layers && cfg.extrusion_layers.length)
@@ -1348,7 +1694,6 @@
         origExpressions[lid] = map.getPaintProperty(lid, "fill-extrusion-height");
       }
 
-      // Знаходимо перший текстовий шар підписів міст/сіл, щоб 3D-підсвітка Лассо не перекривала назви населених пунктів
       const firstSymbolLayer = styleLayers.find((l) => l.type === "symbol")?.id;
 
       const emptyFC = { type: "FeatureCollection", features: [] };
@@ -1392,7 +1737,6 @@
         paint: { "line-color": "#7dd3fc", "line-width": 2.5, "line-dasharray": [2, 1.5] }
       });
 
-      // Індексація всіх 7 376 гексагонів Закарпаття (з кешованого GeoJSON або векторного джерела мапи)
       let indexedHexes = null;
       let indexedFromMaster = false;
 
@@ -1408,8 +1752,6 @@
           indexedFromMaster = false;
           const seen = new Set();
           rawFeatures = [];
-
-          // Резервний збір із завантажених векторних джерел та відрендерених шарів
           for (const lid of extrusionLayers) {
             const lyrObj = map.getLayer(lid);
             if (!lyrObj) continue;
@@ -1427,17 +1769,6 @@
                 rawFeatures.push(f);
               }
             } catch (_) {}
-          }
-
-          const rendered = map.queryRenderedFeatures({ layers: interactiveLayers }) || [];
-          for (const f of rendered) {
-            const ring = extractOuterRing(f.geometry);
-            if (ring.length < 3) continue;
-            const c = getRingCentroid(ring);
-            const hid = f.properties?.h3 || `${c[0].toFixed(5)}_${c[1].toFixed(5)}`;
-            if (seen.has(hid)) continue;
-            seen.add(hid);
-            rawFeatures.push(f);
           }
         }
 
@@ -1460,7 +1791,6 @@
         return indexedHexes;
       }
 
-      /* ================= РОЗРАХУНОК ВИБІРКИ ЛАССО (ОБИДВА РЕЖИМИ) ================= */
       function analyzeLassoPolygon(lassoPts) {
         const hexList = getIndexedHexagons();
         const lBbox = getRingBbox(lassoPts);
@@ -1483,13 +1813,7 @@
 
           const centerIn = pointInPolygon(hx.center[0], hx.center[1], lassoPts);
           if (centerIn) {
-            wholeItems.push({
-              hx,
-              weight: 1.0,
-              arealRatio: 1.0,
-              geomRing: hx.ring,
-              isPartial: false
-            });
+            wholeItems.push({ hx, weight: 1.0, arealRatio: 1.0, geomRing: hx.ring, isPartial: false });
           }
 
           let arealRatio = 0;
@@ -1511,18 +1835,11 @@
 
           if (arealRatio >= 0.996) {
             fullCount++;
-            subhexItems.push({
-              hx,
-              weight: 1.0,
-              arealRatio: 1.0,
-              geomRing: hx.ring,
-              isPartial: false
-            });
+            subhexItems.push({ hx, weight: 1.0, arealRatio: 1.0, geomRing: hx.ring, isPartial: false });
           } else {
             partialCount++;
             let finalWeight = arealRatio;
 
-            // По-будинкове дазиметричне уточнення OSM на масштабі кварталів / сіл (zoom >= 12.8)
             if (buildings.length > 0) {
               let totBW = 0, inBW = 0, bCnt = 0;
               for (let b = 0; b < buildings.length; b++) {
@@ -1557,7 +1874,6 @@
         }
 
         const lassoAreaKm2 = selfCross ? Math.max(rawLassoAreaKm2, clippedGeoAreaSumKm2) : rawLassoAreaKm2;
-
         return {
           lassoPts,
           lassoAreaKm2,
@@ -1573,6 +1889,7 @@
       }
 
       function aggregateSelectionItems(items) {
+        const model = getActiveModel();
         const byYear = {};
         let eqHexSum = 0;
         let effAreaKm2 = 0;
@@ -1582,28 +1899,34 @@
         });
 
         for (const yr of YEARS) {
-          let rawPop = 0;
-          let rawFem = 0;
-          let maxHexPop = 0;
+          let rawPop = 0, rawLoc = 0, rawIdp = 0, rawLoss = 0, rawFem = 0, maxHexPop = 0;
           const rawAges = { age_0_5: 0, age_6_17: 0, age_18_39: 0, age_40_64: 0, age_65_plus: 0 };
 
           for (let i = 0; i < items.length; i++) {
             const { hx, weight } = items[i];
-            const br = computeHexBreakdownForYear(hx.props, yr, demoModel);
+            const br = computeHexBreakdownForYear(hx.props, yr, currentMethodology, model);
             rawPop += br.year * weight;
+            rawLoc += br.local_present * weight;
+            rawIdp += br.idp_est * weight;
+            rawLoss += br.local_loss * weight;
             rawFem += br.female * weight;
             if (br.year > maxHexPop) maxHexPop = br.year;
             for (const k of AGE_KEYS) rawAges[k] += br[k] * weight;
           }
 
           const totPop = Math.round(rawPop);
+          const locPop = Math.min(totPop, Math.round(rawLoc));
+          const idpPop = Math.max(0, totPop - locPop);
+          const lossPop = Math.round(rawLoss);
           const balancedAges = largestRemainderBalance(rawAges, totPop);
           const fem = Math.min(totPop, Math.max(0, Math.round(rawFem)));
           const mal = Math.max(0, totPop - fem);
 
           byYear[yr] = {
             year: totPop,
-            idp_est: 0,
+            local_present: locPop,
+            idp_est: idpPop,
+            local_loss: lossPop,
             female: fem,
             male: mal,
             maxHexPop,
@@ -1611,15 +1934,11 @@
           };
         }
 
-        const base22 = byYear[2022].year;
-        for (const yr of YEARS) {
-          byYear[yr].idp_est = Math.max(0, byYear[yr].year - base22);
-        }
-
         return { byYear, eqHexSum, effAreaKm2 };
       }
 
       function aggregateGromadyForYear(items, yr, mode) {
+        const model = getActiveModel();
         const mapG = new Map();
         for (let i = 0; i < items.length; i++) {
           const { hx, weight } = items[i];
@@ -1628,7 +1947,7 @@
             ? `${p.ADM3_UA} ТГ`
             : (p.ADM2_UA ? `${p.ADM2_UA} р-н` : "Закарпатська обл.");
           const rName = p.ADM2_UA ? `${p.ADM2_UA} р-н` : "";
-          const br = computeHexBreakdownForYear(p, yr, demoModel);
+          const br = computeHexBreakdownForYear(p, yr, currentMethodology, model);
           const val = (br[mode] ?? br.year) * weight;
 
           const prev = mapG.get(gName) || { name: gName, raion: rName, raw: 0, hexes: 0 };
@@ -1654,7 +1973,6 @@
           : currentLassoSelection.wholeItems;
 
         const features = items.map((it) => {
-          // Мікро-розширення контуру на 1.4% усуває мерехтіння вертикальних граней (WebGL z-fighting) поверх базових 3D-стовпчиків
           const expanded = scaleRingFromCentroid(it.geomRing, 1.014);
           const closed = [...expanded, expanded[0]];
           return {
@@ -1675,7 +1993,11 @@
 
         const yr = Number(slider.value);
         const mode = metricSelect.value;
+        const model = getActiveModel();
         const meta = METRIC_META[mode] || METRIC_META.year;
+
+        document.getElementById("dash-subtitle").textContent =
+          `${currentMethodology === "balance" ? "⚖️ Реальний баланс ОВА" : "🌐 Гуманітарна оцінка ООН (HAPI)"} • ${yr} рік`;
 
         const items = lassoPrecisionMode === "subhex"
           ? currentLassoSelection.subhexItems
@@ -1684,6 +2006,7 @@
         const agg = aggregateSelectionItems(items);
         const curY = agg.byYear[yr];
         const base22Y = agg.byYear[2022];
+        const prevY = yr > 2022 ? agg.byYear[yr - 1] : null;
 
         document.querySelectorAll(".mode-btn").forEach((b) => {
           b.classList.toggle("active", b.getAttribute("data-lmode") === lassoPrecisionMode);
@@ -1696,17 +2019,30 @@
 
         if (lassoPrecisionMode === "subhex") {
           const bNote = currentLassoSelection.refinedHexCount > 0
-            ? `уточнено за <b>${currentLassoSelection.matchedBuildingsTotal}</b> будівлями OSM у межових комірках`
+            ? `уточнено за <b>${currentLassoSelection.matchedBuildingsTotal}</b> будівлями OSM`
             : (currentLassoSelection.zoomAtDraw < 12.8
-              ? `геометричний перетин полігонів (наблизьте <b>zoom 13+</b> для обліку будівель OSM)`
+              ? `перетин полігонів (наблизьте <b>zoom 13+</b> для обліку будівель OSM)`
               : `точний геометричний перетин полігонів H3`);
-          precBox.innerHTML = `Площа контуру: <b>${areaDisp}</b> • Комірок: <b>${currentLassoSelection.fullCount}</b> цілих + <b>${currentLassoSelection.partialCount}</b> часткових (еквівалент <b>${agg.eqHexSum.toFixed(1)} H3</b>, ${bNote}).`;
+          precBox.innerHTML = `Площа: <b>${areaDisp}</b> • Комірок: <b>${currentLassoSelection.fullCount}</b> цілих + <b>${currentLassoSelection.partialCount}</b> часткових (<b>${agg.eqHexSum.toFixed(1)} H3</b>, ${bNote}).`;
         } else {
-          precBox.innerHTML = `Площа контуру: <b>${areaDisp}</b> • Відібрано <b>${items.length}</b> цілих гексагонів H3 r8 (~400 м) за входженням їх центроїдів у контур.`;
+          precBox.innerHTML = `Площа: <b>${areaDisp}</b> • Відібрано <b>${items.length}</b> цілих гексагонів H3 r8 (~400 м) за входженням центроїдів.`;
+        }
+
+        // Декомпозиція демографічного балансу у виділеній зоні
+        document.getElementById("dzb-base").textContent = `${base22Y.year.toLocaleString("uk-UA")}`;
+        if (yr === 2022) {
+          document.getElementById("dzb-loss").textContent = "0";
+          document.getElementById("dzb-idp").textContent = "0";
+        } else if (currentMethodology === "balance") {
+          document.getElementById("dzb-loss").textContent = curY.local_loss > 0 ? `−${curY.local_loss.toLocaleString("uk-UA")}` : "0";
+          document.getElementById("dzb-idp").textContent = `+${curY.idp_est.toLocaleString("uk-UA")}`;
+        } else {
+          document.getElementById("dzb-loss").textContent = "не врах.";
+          document.getElementById("dzb-idp").textContent = `+${curY.idp_est.toLocaleString("uk-UA")}`;
         }
 
         const curMetricVal = curY[mode] ?? curY.year;
-        const oblastMetricVal = demoModel.totalsByYear[yr]?.[mode] || 1;
+        const oblastMetricVal = model.totalsByYear[yr]?.[mode] || 1;
         const shareOfOblast = oblastMetricVal > 0 ? ((curMetricVal / oblastMetricVal) * 100).toFixed(2) : "0.00";
 
         document.getElementById("dkpi-main-title").textContent = `${meta.short} (${yr})`;
@@ -1715,18 +2051,21 @@
 
         const baseMetricVal = base22Y[mode] ?? base22Y.year;
         const diff = curMetricVal - baseMetricVal;
+        const yoy = prevY ? (curMetricVal - (prevY[mode] ?? prevY.year)) : 0;
         const dEl = document.getElementById("dkpi-delta-val");
         dEl.className = "kpi-val " + (diff > 0 ? "delta-pos" : (diff < 0 ? "delta-neg" : "delta-zero"));
+
         if (yr === 2022) {
           dEl.textContent = "0 чол.";
           document.getElementById("dkpi-delta-sub").textContent = "довоєнна база (01.2022)";
         } else {
-          dEl.textContent = `${diff > 0 ? "+" : ""}${diff.toLocaleString("uk-UA")} чол.`;
-          const pctStr = baseMetricVal > 0 ? `${diff > 0 ? "+" : ""}${((diff / baseMetricVal) * 100).toFixed(1)}% до 2022 р.` : "приріст після 02.2022";
-          document.getElementById("dkpi-delta-sub").textContent = pctStr;
+          dEl.textContent = `${formatSignedInt(diff)} чол.`;
+          const pctStr = baseMetricVal > 0
+            ? `${diff > 0 ? "+" : (diff < 0 ? "−" : "")}${Math.abs((diff / baseMetricVal) * 100).toFixed(1)}% до '22`
+            : "до '22";
+          document.getElementById("dkpi-delta-sub").innerHTML = `${pctStr} • ${formatYoYBadge(yoy)}`;
         }
 
-        // Густина відносно фактично населеної площі гексагонів у межах контуру (щоб поля й ліси навколо села не занижували щільність забудови)
         const denomArea = Math.max(0.05, agg.effAreaKm2 > 0 ? agg.effAreaKm2 : currentLassoSelection.lassoAreaKm2);
         const density = curY.year > 0 ? Math.round(curY.year / denomArea) : 0;
         document.getElementById("dkpi-density-val").textContent = `${density.toLocaleString("uk-UA")} /км²`;
@@ -1746,8 +2085,8 @@
         const histBarsEl = document.getElementById("dash-history-bars");
         histBarsEl.innerHTML = YEARS.map((y, idx) => {
           const v = histSeries[idx];
-          const ratio = mode === "idp_est"
-            ? (v / hMax)
+          const ratio = (mode === "idp_est" || mode === "local_loss")
+            ? (hMax > 0 ? v / hMax : 0.1)
             : (hSpan > 0 ? 0.28 + 0.72 * ((v - hMin) / hSpan) : 0.75);
           const hPct = v <= 0 ? 5 : Math.max(8, Math.round(ratio * 100));
           return `
@@ -1818,7 +2157,7 @@
         const gListEl = document.getElementById("dash-gromady-list");
 
         if (!gromady.length) {
-          gListEl.innerHTML = `<div style="font-size:11.5px;color:#94a3b8;">У виділеному контурі немає населених гексагонів (лісовий або гірський масив). Спробуйте обвести населений пункт.</div>`;
+          gListEl.innerHTML = `<div style="font-size:11.5px;color:#94a3b8;">У виділеному контурі для цього показника значення нульові (або обрано гірський/лісовий масив).</div>`;
         } else {
           const topG = gromady.slice(0, 6);
           const maxG = Math.max(topG[0].val, 1);
@@ -1842,7 +2181,7 @@
         currentLassoSelection.latestItems = items;
       }
 
-      /* ================= ІНТЕРАКТИВНЕ МАЛЮВАННЯ КОНТУРУ ЛАССО МИШЕЮ / ТАЧЕМ ================= */
+      /* ================= ІНТЕРАКТИВНЕ МАЛЮВАННЯ КОНТУРУ ЛАССО ================= */
       const drawBtn = document.getElementById("lasso-draw-btn");
       const drawBtnLabel = document.getElementById("lasso-btn-label");
       const reopenBtn = document.getElementById("lasso-reopen-btn");
@@ -1904,11 +2243,7 @@
             : { type: "LineString", coordinates: coords }
         }];
         if (coords.length >= 3 && !closeLoop) {
-          feats.push({
-            type: "Feature",
-            properties: {},
-            geometry: { type: "Polygon", coordinates: [ring] }
-          });
+          feats.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } });
         }
         src.setData({ type: "FeatureCollection", features: feats });
       }
@@ -1951,7 +2286,6 @@
         if (!isLassoDrawActive || !isDraggingLasso) return;
         isDraggingLasso = false;
 
-        // Зберігаємо копію координат контуру ПЕРЕД вимкненням режиму малювання!
         const rawLoop = lassoCoords.slice();
         if (rawLoop.length < 3) {
           updateContourPreview([], false);
@@ -2006,6 +2340,17 @@
         });
       });
 
+      // Перемикач методології розрахунку (Реальний баланс ОВА <-> Оцінка ООН HAPI)
+      document.querySelectorAll(".method-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentMethodology = btn.getAttribute("data-method");
+          document.querySelectorAll(".method-btn").forEach((b) => {
+            b.classList.toggle("active", b.getAttribute("data-method") === currentMethodology);
+          });
+          apply3DMetric();
+        });
+      });
+
       document.addEventListener("keydown", (e) => {
         if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
         if (e.key === "Escape" && isLassoDrawActive) {
@@ -2017,21 +2362,23 @@
         }
       });
 
-      // Експорт CSV-звіту виділеної зони
+      // Експорт CSV-звіту виділеної зони з урахуванням активної методології
       document.getElementById("dash-export-csv").addEventListener("click", () => {
         if (!currentLassoSelection || !currentLassoSelection.latestAgg) return;
         const agg = currentLassoSelection.latestAgg;
         const items = currentLassoSelection.latestItems || [];
+        const mTitle = currentMethodology === "balance" ? "Реальний демографічний баланс (ОВА)" : "Гуманітарна оцінка ООН (HDX HAPI)";
         const lines = [
-          ["Звіт по виділеній території Закарпатської області", `Режим: ${lassoPrecisionMode === "subhex" ? "Дрібніше гексагона (Будівлі OSM + Площа)" : "Цілі гексагони H3"}`],
+          ["Звіт по виділеній території Закарпатської області", `Методологія: ${mTitle}`],
+          ["Просторова точність Лассо", lassoPrecisionMode === "subhex" ? "Дрібніше гексагона (Будівлі OSM + Площа)" : "Цілі гексагони H3"],
           ["Площа контуру (км2)", currentLassoSelection.lassoAreaKm2.toFixed(3)],
           ["Еквівалент комірок H3", agg.eqHexSum.toFixed(2)],
           [],
-          ["Рік", "Населення усього", "Оцінка ВПО (приріст до 2022)", "Жінки", "Чоловіки", "Діти 0-5", "Діти 6-17", "Молодь 18-39", "Працездатні 40-64", "Старші 65+"]
+          ["Рік", "Наявне населення усього", "Місцеві мешканці", "Осілі ВПО", "Відтік + природне скорочення", "Жінки", "Чоловіки", "Діти 0-5", "Діти 6-17", "Молодь 18-39", "Працездатні 40-64", "Старші 65+"]
         ];
         for (const y of YEARS) {
           const r = agg.byYear[y];
-          lines.push([y, r.year, r.idp_est, r.female, r.male, r.age_0_5, r.age_6_17, r.age_18_39, r.age_40_64, r.age_65_plus]);
+          lines.push([y, r.year, r.local_present, r.idp_est, r.local_loss, r.female, r.male, r.age_0_5, r.age_6_17, r.age_18_39, r.age_40_64, r.age_65_plus]);
         }
         lines.push([], ["Розподіл по громадах (" + slider.value + " рік)", "Населення (чол.)", "Еквівалент комірок H3"]);
         const gromady = aggregateGromadyForYear(items, Number(slider.value), "year");
@@ -2042,7 +2389,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `zakarpattia_lasso_${slider.value}_${lassoPrecisionMode}.csv`;
+        a.download = `zakarpattia_lasso_${currentMethodology}_${slider.value}.csv`;
         a.click();
         URL.revokeObjectURL(url);
       });
@@ -2051,8 +2398,9 @@
       document.getElementById("dash-export-geojson").addEventListener("click", () => {
         if (!currentLassoSelection || !currentLassoSelection.latestItems) return;
         const yr = Number(slider.value);
+        const model = getActiveModel();
         const feats = currentLassoSelection.latestItems.map((it) => {
-          const br = computeHexBreakdownForYear(it.hx.props, yr, demoModel);
+          const br = computeHexBreakdownForYear(it.hx.props, yr, currentMethodology, model);
           const w = it.weight;
           return {
             type: "Feature",
@@ -2060,11 +2408,15 @@
               h3: it.hx.props.h3 || "",
               gromada: it.hx.props.ADM3_UA || "",
               raion: it.hx.props.ADM2_UA || "",
+              zone_type: it.hx.props.zone_type || "",
+              methodology: currentMethodology,
               year_slice: yr,
               lasso_mode: lassoPrecisionMode,
               lasso_weight: Number(w.toFixed(4)),
               population_weighted: Math.round(br.year * w),
+              local_present_weighted: Math.round(br.local_present * w),
               idp_weighted: Math.round(br.idp_est * w),
+              local_loss_weighted: Math.round(br.local_loss * w),
               female_weighted: Math.round(br.female * w),
               male_weighted: Math.round(br.male * w),
               age_0_5: Math.round(br.age_0_5 * w),
@@ -2080,7 +2432,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `zakarpattia_lasso_${yr}_${lassoPrecisionMode}.geojson`;
+        a.download = `zakarpattia_lasso_${currentMethodology}_${yr}.geojson`;
         a.click();
         URL.revokeObjectURL(url);
       });
@@ -2088,10 +2440,11 @@
       function apply3DMetric() {
         const yr = Number(slider.value);
         const mode = metricSelect.value;
+        const model = getActiveModel();
         yearDisplay.textContent = yr === 2022 ? "2022 (Довоєнний)" : (yr === 2026 ? "2026 (Актуальний)" : String(yr));
         updateHeaderKPIs(yr, mode);
 
-        const valExpr = buildMetricValueExpression(mode, yr, demoModel);
+        const valExpr = buildMetricValueExpression(mode, yr, currentMethodology, model);
         const mult = (METRIC_META[mode] || METRIC_META.year).mult;
 
         let primaryNextExpr = null;
@@ -2161,7 +2514,7 @@
         lastClickedLngLat = e.lngLat;
 
         if (activePopup) activePopup.remove();
-        activePopup = new mapboxgl.Popup({ closeButton: true, maxWidth: "310px" })
+        activePopup = new mapboxgl.Popup({ closeButton: true, maxWidth: "320px" })
           .setLngLat(e.lngLat)
           .setHTML(renderPopupHtml(lastClickedProps, slider.value, metricSelect.value))
           .addTo(map);
