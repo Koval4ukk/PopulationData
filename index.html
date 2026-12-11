@@ -263,7 +263,7 @@
       font-size: 11px; color: rgba(226, 232, 240, 0.85); pointer-events: none;
     }
 
-    /* ================= ПОПЕРЕДНЄ ЛАКОНІЧНЕ ІНФОВІКНО: API, ДЖЕРЕЛА ТА АЛГОРИТМ ================= */
+    /* ================= КОМПАКТНЕ ІНФОВІКНО: API, ДЖЕРЕЛА ТА АЛГОРИТМ ================= */
     #info-modal {
       display: none; position: fixed; inset: 0; z-index: 95;
       background: rgba(5, 10, 15, 0.78); backdrop-filter: blur(6px);
@@ -516,7 +516,7 @@
 
 <div class="ova-credit">Розробка Закарпатської ОВА (С)</div>
 
-<!-- Попереднє компактне модальне вікно методології, API та джерел даних -->
+<!-- Компактне модальне вікно методології, API та джерел даних -->
 <div id="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
   <div class="info-dialog">
     <div class="info-top">
@@ -812,24 +812,51 @@
   }
 
   /* ================= ГЕОМЕТРИЧНИЙ РУШІЙ ЛАССО ТА СУБГЕКСАГОННОГО РОЗРАХУНКУ ================= */
-  function extractOuterRing(geom) {
-    if (!geom) return [];
-    let ring = null;
-    if (geom.type === "Polygon" && geom.coordinates && geom.coordinates[0]) {
-      ring = geom.coordinates[0];
-    } else if (geom.type === "MultiPolygon" && geom.coordinates && geom.coordinates[0] && geom.coordinates[0][0]) {
-      ring = geom.coordinates[0][0];
+  function planarArea(pts) {
+    const n = pts.length;
+    if (n < 3) return 0;
+    let a = 0;
+    for (let i = 0; i < n; i++) {
+      const p1 = pts[i], p2 = pts[(i + 1) % n];
+      a += p1[0] * p2[1] - p2[0] * p1[1];
     }
-    if (!ring || ring.length < 3) return [];
+    return Math.abs(a) * 0.5;
+  }
+
+  function cleanRingCoords(ring) {
+    if (!Array.isArray(ring) || ring.length < 3) return [];
     const pts = [];
     for (let i = 0; i < ring.length; i++) {
       const c = ring[i];
-      if (i === ring.length - 1 && pts.length > 0 && Math.abs(c[0] - pts[0][0]) < 1e-11 && Math.abs(c[1] - pts[0][1]) < 1e-11) {
+      if (!c || c.length < 2) continue;
+      const x = Number(c[0]), y = Number(c[1]);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      if (i === ring.length - 1 && pts.length > 0 && Math.abs(x - pts[0][0]) < 1e-11 && Math.abs(y - pts[0][1]) < 1e-11) {
         continue;
       }
-      pts.push([c[0], c[1]]);
+      pts.push([x, y]);
     }
-    return pts;
+    return pts.length >= 3 ? pts : [];
+  }
+
+  function extractOuterRing(geom) {
+    if (!geom || !geom.coordinates) return [];
+    if (geom.type === "Polygon") {
+      return cleanRingCoords(geom.coordinates[0]);
+    }
+    if (geom.type === "MultiPolygon") {
+      let best = [];
+      let bestA = -1;
+      for (let i = 0; i < geom.coordinates.length; i++) {
+        const poly = geom.coordinates[i];
+        if (!poly || !poly[0]) continue;
+        const cand = cleanRingCoords(poly[0]);
+        const a = planarArea(cand);
+        if (a > bestA) { bestA = a; best = cand; }
+      }
+      return best;
+    }
+    return [];
   }
 
   function getRingBbox(pts) {
@@ -851,6 +878,12 @@
     return [sx / pts.length, sy / pts.length];
   }
 
+  function scaleRingFromCentroid(pts, factor) {
+    if (!pts.length || factor === 1) return pts;
+    const [cx, cy] = getRingCentroid(pts);
+    return pts.map(([x, y]) => [cx + (x - cx) * factor, cy + (y - cy) * factor]);
+  }
+
   function metricAreaKm2(pts) {
     const n = pts.length;
     if (n < 3) return 0;
@@ -868,17 +901,6 @@
       area2 += (x1 * y2 - x2 * y1);
     }
     return Math.abs(area2) * 0.5;
-  }
-
-  function planarArea(pts) {
-    const n = pts.length;
-    if (n < 3) return 0;
-    let a = 0;
-    for (let i = 0; i < n; i++) {
-      const p1 = pts[i], p2 = pts[(i + 1) % n];
-      a += p1[0] * p2[1] - p2[0] * p1[1];
-    }
-    return Math.abs(a) * 0.5;
   }
 
   function pointInPolygon(x, y, poly) {
@@ -899,6 +921,41 @@
       s += p1[0] * p2[1] - p2[0] * p1[1];
     }
     return s < 0 ? [...pts].reverse() : pts;
+  }
+
+  // Автоматично підрізає «хвостик» вільного штриха миші, якщо кінець лінії перетнув її початок
+  function trimFreehandTail(pts) {
+    const n = pts.length;
+    if (n < 6) return pts;
+    const headLimit = Math.min(Math.floor(n / 3), 28);
+    const tailStart = Math.max(headLimit + 2, n - Math.min(Math.floor(n / 3), 28));
+
+    const segCrossPoint = (a1, a2, b1, b2) => {
+      const dax = a2[0] - a1[0], day = a2[1] - a1[1];
+      const dbx = b2[0] - b1[0], dby = b2[1] - b1[1];
+      const denom = dax * dby - day * dbx;
+      if (Math.abs(denom) < 1e-16) return null;
+      const dx = b1[0] - a1[0], dy = b1[1] - a1[1];
+      const t = (dx * dby - dy * dbx) / denom;
+      const u = (dx * day - dy * dax) / denom;
+      if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+        return [a1[0] + t * dax, a1[1] + t * day];
+      }
+      return null;
+    };
+
+    for (let i = 0; i < headLimit; i++) {
+      const a1 = pts[i], a2 = pts[i + 1];
+      for (let j = n - 2; j >= tailStart; j--) {
+        if (j <= i + 1) continue;
+        const ip = segCrossPoint(a1, a2, pts[j], pts[j + 1]);
+        if (ip) {
+          const trimmed = [ip, ...pts.slice(i + 1, j + 1)];
+          if (trimmed.length >= 3) return trimmed;
+        }
+      }
+    }
+    return pts;
   }
 
   // Точний геометричний перетин довільного лассо з опуклим гексагоном H3 (Sutherland–Hodgman)
@@ -942,7 +999,7 @@
 
   function isPolygonSelfIntersecting(pts) {
     const n = pts.length;
-    if (n < 4 || n > 450) return false;
+    if (n < 4 || n > 600) return false;
     const ccw = (A, B, C) => (C[1] - A[1]) * (B[0] - A[0]) > (B[1] - A[1]) * (C[0] - A[0]);
     const segCross = (p1, p2, p3, p4) => (ccw(p1, p3, p4) !== ccw(p2, p3, p4)) && (ccw(p1, p2, p3) !== ccw(p1, p2, p4));
     for (let i = 0; i < n; i++) {
@@ -956,7 +1013,6 @@
     return false;
   }
 
-  // 37-точкова барицентрична субсітка всередині гексагона (резерв для фігур «вісімкою»)
   const HEX_BARY_WEIGHTS = [
     [0.60, 0.20, 0.20], [0.34, 0.48, 0.18], [0.34, 0.18, 0.48],
     [0.14, 0.68, 0.18], [0.14, 0.43, 0.43], [0.14, 0.18, 0.68]
@@ -1057,10 +1113,10 @@
     return out;
   }
 
-  async function attachLiveGeojsonIfNeeded(map, cfg) {
+  async function attachLiveGeojsonIfNeeded(map, cfg, preloadedHexPromise) {
     const forceLive = new URLSearchParams(window.location.search).get("live") === "1";
-    const hexData = await fetchJsonWithFallback(cfg.live_hex_geojson || "cache/zakarpattia_hex_2026.geojson");
-    if (hexData && hexData.features) {
+    const hexData = await (preloadedHexPromise || fetchJsonWithFallback(cfg.live_hex_geojson || "cache/zakarpattia_hex_2026.geojson"));
+    if (hexData && Array.isArray(hexData.features) && hexData.features.length > 0) {
       window.__zkMasterHexFeatures = hexData.features;
     }
 
@@ -1099,6 +1155,9 @@
   function startMap(token, styleUrl, cfg) {
     mapboxgl.accessToken = token;
     const demoModel = buildDemographicModel(cfg);
+
+    // Починаємо завантаження повного набору 7 376 гексагонів паралельно зі стартом Mapbox GL
+    const preloadedHexPromise = fetchJsonWithFallback(cfg.live_hex_geojson || "cache/zakarpattia_hex_2026.geojson");
 
     const map = new mapboxgl.Map({
       container: "map",
@@ -1272,7 +1331,7 @@
     updateHeaderKPIs(slider.value, metricSelect.value);
 
     map.on("load", async () => {
-      await attachLiveGeojsonIfNeeded(map, cfg);
+      await attachLiveGeojsonIfNeeded(map, cfg, preloadedHexPromise);
 
       const styleLayers = map.getStyle().layers || [];
       const extrusionLayers = (cfg.extrusion_layers && cfg.extrusion_layers.length)
@@ -1289,7 +1348,9 @@
         origExpressions[lid] = map.getPaintProperty(lid, "fill-extrusion-height");
       }
 
-      // Додаємо геошари для малювання контуру Лассо та 3D-підсвітки вибраних гексагонів / субгексагонів
+      // Знаходимо перший текстовий шар підписів міст/сіл, щоб 3D-підсвітка Лассо не перекривала назви населених пунктів
+      const firstSymbolLayer = styleLayers.find((l) => l.type === "symbol")?.id;
+
       const emptyFC = { type: "FeatureCollection", features: [] };
       map.addSource("zk-lasso-contour-src", { type: "geojson", data: emptyFC });
       map.addSource("zk-lasso-selected-src", { type: "geojson", data: emptyFC });
@@ -1298,8 +1359,9 @@
         id: "zk-lasso-contour-fill",
         type: "fill",
         source: "zk-lasso-contour-src",
-        paint: { "fill-color": "#38bdf8", "fill-opacity": 0.11 }
-      });
+        paint: { "fill-color": "#38bdf8", "fill-opacity": 0.12 }
+      }, firstSymbolLayer);
+
       map.addLayer({
         id: "zk-lasso-selected-3d",
         type: "fill-extrusion",
@@ -1310,41 +1372,75 @@
             0.15, "#fb923c",
             1.0, "#fbbf24"
           ],
-          "fill-extrusion-opacity": 0.84,
+          "fill-extrusion-opacity": 0.88,
           "fill-extrusion-height": 0,
           "fill-extrusion-base": 0
         }
-      });
+      }, firstSymbolLayer);
+
       map.addLayer({
         id: "zk-lasso-selected-outline",
         type: "line",
         source: "zk-lasso-selected-src",
-        paint: { "line-color": "#fde047", "line-width": 1.6, "line-opacity": 0.92 }
-      });
+        paint: { "line-color": "#fde047", "line-width": 1.6, "line-opacity": 0.94 }
+      }, firstSymbolLayer);
+
       map.addLayer({
         id: "zk-lasso-contour-line",
         type: "line",
         source: "zk-lasso-contour-src",
-        paint: { "line-color": "#7dd3fc", "line-width": 2.4, "line-dasharray": [2, 1.5] }
+        paint: { "line-color": "#7dd3fc", "line-width": 2.5, "line-dasharray": [2, 1.5] }
       });
 
-      // Підготовка індексованого масиву всіх 7 376 гексагонів області для миттєвої геометрії Лассо
+      // Індексація всіх 7 376 гексагонів Закарпаття (з кешованого GeoJSON або векторного джерела мапи)
       let indexedHexes = null;
+      let indexedFromMaster = false;
+
       function getIndexedHexagons() {
-        if (indexedHexes && indexedHexes.length) return indexedHexes;
+        if (indexedHexes && indexedHexes.length > 0 && (indexedFromMaster || !window.__zkMasterHexFeatures)) {
+          return indexedHexes;
+        }
+
         let rawFeatures = window.__zkMasterHexFeatures;
-        if (!rawFeatures || !rawFeatures.length) {
-          const rendered = map.queryRenderedFeatures({ layers: interactiveLayers });
+        if (rawFeatures && rawFeatures.length > 0) {
+          indexedFromMaster = true;
+        } else {
+          indexedFromMaster = false;
           const seen = new Set();
           rawFeatures = [];
+
+          // Резервний збір із завантажених векторних джерел та відрендерених шарів
+          for (const lid of extrusionLayers) {
+            const lyrObj = map.getLayer(lid);
+            if (!lyrObj) continue;
+            try {
+              const sFeats = lyrObj.sourceLayer
+                ? map.querySourceFeatures(lyrObj.source, { sourceLayer: lyrObj.sourceLayer })
+                : map.querySourceFeatures(lyrObj.source);
+              for (const f of (sFeats || [])) {
+                const ring = extractOuterRing(f.geometry);
+                if (ring.length < 3) continue;
+                const c = getRingCentroid(ring);
+                const hid = f.properties?.h3 || `${c[0].toFixed(5)}_${c[1].toFixed(5)}`;
+                if (seen.has(hid)) continue;
+                seen.add(hid);
+                rawFeatures.push(f);
+              }
+            } catch (_) {}
+          }
+
+          const rendered = map.queryRenderedFeatures({ layers: interactiveLayers }) || [];
           for (const f of rendered) {
-            if (!f.geometry || (f.geometry.type !== "Polygon" && f.geometry.type !== "MultiPolygon")) continue;
-            const hid = f.properties?.h3 || JSON.stringify(f.geometry.coordinates[0]?.[0]);
+            const ring = extractOuterRing(f.geometry);
+            if (ring.length < 3) continue;
+            const c = getRingCentroid(ring);
+            const hid = f.properties?.h3 || `${c[0].toFixed(5)}_${c[1].toFixed(5)}`;
             if (seen.has(hid)) continue;
             seen.add(hid);
             rawFeatures.push(f);
           }
         }
+
         indexedHexes = [];
         for (let i = 0; i < rawFeatures.length; i++) {
           const f = rawFeatures[i];
@@ -1368,7 +1464,7 @@
       function analyzeLassoPolygon(lassoPts) {
         const hexList = getIndexedHexagons();
         const lBbox = getRingBbox(lassoPts);
-        const lassoAreaKm2 = metricAreaKm2(lassoPts);
+        const rawLassoAreaKm2 = metricAreaKm2(lassoPts);
         const selfCross = isPolygonSelfIntersecting(lassoPts);
         const buildings = queryLoadedBuildingsInBbox(map, lBbox);
 
@@ -1378,6 +1474,7 @@
         let partialCount = 0;
         let matchedBuildingsTotal = 0;
         let refinedHexCount = 0;
+        let clippedGeoAreaSumKm2 = 0;
 
         for (let i = 0; i < hexList.length; i++) {
           const hx = hexList[i];
@@ -1389,6 +1486,7 @@
             wholeItems.push({
               hx,
               weight: 1.0,
+              arealRatio: 1.0,
               geomRing: hx.ring,
               isPartial: false
             });
@@ -1409,6 +1507,7 @@
           }
 
           if (arealRatio <= 0.002) continue;
+          clippedGeoAreaSumKm2 += hx.areaKm2 * arealRatio;
 
           if (arealRatio >= 0.996) {
             fullCount++;
@@ -1456,6 +1555,8 @@
             }
           }
         }
+
+        const lassoAreaKm2 = selfCross ? Math.max(rawLassoAreaKm2, clippedGeoAreaSumKm2) : rawLassoAreaKm2;
 
         return {
           lassoPts,
@@ -1553,7 +1654,9 @@
           : currentLassoSelection.wholeItems;
 
         const features = items.map((it) => {
-          const closed = [...it.geomRing, it.geomRing[0]];
+          // Мікро-розширення контуру на 1.4% усуває мерехтіння вертикальних граней (WebGL z-fighting) поверх базових 3D-стовпчиків
+          const expanded = scaleRingFromCentroid(it.geomRing, 1.014);
+          const closed = [...expanded, expanded[0]];
           return {
             type: "Feature",
             properties: {
@@ -1568,7 +1671,6 @@
       }
 
       function renderLassoDashboard() {
-        const dash = document.getElementById("lasso-dashboard");
         if (!currentLassoSelection) return;
 
         const yr = Number(slider.value);
@@ -1587,7 +1689,6 @@
           b.classList.toggle("active", b.getAttribute("data-lmode") === lassoPrecisionMode);
         });
 
-        // Рядок пояснення точності вибірки
         const precBox = document.getElementById("dash-precision-meta");
         const areaDisp = currentLassoSelection.lassoAreaKm2 >= 1
           ? `${currentLassoSelection.lassoAreaKm2.toFixed(2)} км²`
@@ -1604,7 +1705,6 @@
           precBox.innerHTML = `Площа контуру: <b>${areaDisp}</b> • Відібрано <b>${items.length}</b> цілих гексагонів H3 r8 (~400 м) за входженням їх центроїдів у контур.`;
         }
 
-        // KPI 1: Головна метрика вибірки
         const curMetricVal = curY[mode] ?? curY.year;
         const oblastMetricVal = demoModel.totalsByYear[yr]?.[mode] || 1;
         const shareOfOblast = oblastMetricVal > 0 ? ((curMetricVal / oblastMetricVal) * 100).toFixed(2) : "0.00";
@@ -1613,7 +1713,6 @@
         document.getElementById("dkpi-main-val").textContent = `${curMetricVal.toLocaleString("uk-UA")} чол.`;
         document.getElementById("dkpi-main-sub").textContent = `${shareOfOblast}% від показника області`;
 
-        // KPI 2: Динаміка до 2022 р.
         const baseMetricVal = base22Y[mode] ?? base22Y.year;
         const diff = curMetricVal - baseMetricVal;
         const dEl = document.getElementById("dkpi-delta-val");
@@ -1627,19 +1726,17 @@
           document.getElementById("dkpi-delta-sub").textContent = pctStr;
         }
 
-        // KPI 3: Густина населення
-        const denomArea = Math.max(0.05, lassoPrecisionMode === "subhex" ? currentLassoSelection.lassoAreaKm2 : agg.effAreaKm2);
-        const density = Math.round(curY.year / denomArea);
+        // Густина відносно фактично населеної площі гексагонів у межах контуру (щоб поля й ліси навколо села не занижували щільність забудови)
+        const denomArea = Math.max(0.05, agg.effAreaKm2 > 0 ? agg.effAreaKm2 : currentLassoSelection.lassoAreaKm2);
+        const density = curY.year > 0 ? Math.round(curY.year / denomArea) : 0;
         document.getElementById("dkpi-density-val").textContent = `${density.toLocaleString("uk-UA")} /км²`;
         document.getElementById("dkpi-density-sub").textContent = `пік у комірці: ${curY.maxHexPop.toLocaleString("uk-UA")} чол.`;
 
-        // KPI 4: Діти 0–17 років
         const kids = curY.age_0_5 + curY.age_6_17;
         const kidsPct = curY.year > 0 ? ((kids / curY.year) * 100).toFixed(1) : "0.0";
         document.getElementById("dkpi-kids-val").textContent = `${kids.toLocaleString("uk-UA")} чол.`;
         document.getElementById("dkpi-kids-sub").textContent = `${kidsPct}% населення зони (0–5 та 6–17)`;
 
-        // Дашборд 1: Історична гістограма 2022–2026
         document.getElementById("dash-hist-title").textContent = `Динаміка зони: ${meta.short} (2022–2026)`;
         const histSeries = YEARS.map((y) => agg.byYear[y][mode] ?? 0);
         const hMax = Math.max(...histSeries, 1);
@@ -1669,7 +1766,6 @@
           });
         });
 
-        // Дашборд 2: Стать та 5 вікових когорт
         document.getElementById("dash-demo-yr").textContent = String(yr);
         const sexTot = (curY.female + curY.male) || 1;
         const femPct = curY.year > 0 ? Math.round((curY.female / sexTot) * 100) : 50;
@@ -1717,7 +1813,6 @@
           });
         });
 
-        // Дашборд 3: Розподіл по громадах
         const gromady = aggregateGromadyForYear(items, yr, mode);
         document.getElementById("dash-gromada-count").textContent = gromady.length ? `охоплено: ${gromady.length}` : "порожня зона";
         const gListEl = document.getElementById("dash-gromady-list");
@@ -1763,7 +1858,7 @@
       function setLassoDrawMode(enabled) {
         isLassoDrawActive = enabled;
         isDraggingLasso = false;
-        lassoCoords = [];
+        if (enabled) lassoCoords = [];
         drawBtn.classList.toggle("active-draw", enabled);
         drawBtnLabel.textContent = enabled ? "Малювання активне..." : (currentLassoSelection ? "Нове лассо" : "Лассо-виділення");
         hintBanner.style.display = enabled ? "inline-flex" : "none";
@@ -1782,8 +1877,9 @@
       }
 
       function clearLassoSelection() {
-        setLassoDrawMode(false);
         currentLassoSelection = null;
+        lassoCoords = [];
+        setLassoDrawMode(false);
         drawBtnLabel.textContent = "Лассо-виділення";
         reopenBtn.style.display = "none";
         clearBtn.style.display = "none";
@@ -1819,8 +1915,9 @@
 
       function getCanvasPoint(evt) {
         const rect = map.getCanvas().getBoundingClientRect();
-        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
-        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        const touch = (evt.touches && evt.touches[0]) || (evt.changedTouches && evt.changedTouches[0]);
+        const clientX = touch ? touch.clientX : evt.clientX;
+        const clientY = touch ? touch.clientY : evt.clientY;
         return [clientX - rect.left, clientY - rect.top];
       }
 
@@ -1843,7 +1940,7 @@
         const pt = getCanvasPoint(evt);
         const dx = pt[0] - lassoScreenLast[0];
         const dy = pt[1] - lassoScreenLast[1];
-        if (dx * dx + dy * dy < 20) return; // мінімум ~4.5 пікселя між вершинами для плавності 60 FPS
+        if (dx * dx + dy * dy < 20) return;
         lassoScreenLast = pt;
         const ll = map.unproject(pt);
         lassoCoords.push([ll.lng, ll.lat]);
@@ -1853,14 +1950,20 @@
       function onPointerUp() {
         if (!isLassoDrawActive || !isDraggingLasso) return;
         isDraggingLasso = false;
-        if (lassoCoords.length < 3) {
+
+        // Зберігаємо копію координат контуру ПЕРЕД вимкненням режиму малювання!
+        const rawLoop = lassoCoords.slice();
+        if (rawLoop.length < 3) {
           updateContourPreview([], false);
           return;
         }
-        updateContourPreview(lassoCoords, true);
+
+        const cleanedLoop = trimFreehandTail(rawLoop);
+        currentLassoSelection = analyzeLassoPolygon(cleanedLoop);
+
+        updateContourPreview(cleanedLoop, true);
         setLassoDrawMode(false);
 
-        currentLassoSelection = analyzeLassoPolygon(lassoCoords);
         updateMapHighlightSource();
         apply3DMetric();
 
@@ -1914,7 +2017,7 @@
         }
       });
 
-      // Експорт CSV-звіту виділеної зони (UTF-8 з BOM для коректної кирилиці в Excel)
+      // Експорт CSV-звіту виділеної зони
       document.getElementById("dash-export-csv").addEventListener("click", () => {
         if (!currentLassoSelection || !currentLassoSelection.latestAgg) return;
         const agg = currentLassoSelection.latestAgg;
@@ -1998,9 +2101,8 @@
           map.setPaintProperty(lid, "fill-extrusion-height", nextExpr);
         }
 
-        // Синхронізуємо 3D-висоту виділених Лассо стовпчиків (+4 м для чистого рендеру без мерехтіння граней)
         if (primaryNextExpr && map.getLayer("zk-lasso-selected-3d")) {
-          map.setPaintProperty("zk-lasso-selected-3d", "fill-extrusion-height", ["+", primaryNextExpr, 4]);
+          map.setPaintProperty("zk-lasso-selected-3d", "fill-extrusion-height", ["+", primaryNextExpr, 6]);
         }
 
         if (activePopup && activePopup.isOpen() && lastClickedProps && lastClickedLngLat) {
